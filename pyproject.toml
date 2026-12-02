@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splitvpn"
-version = "2.0.0"
+version = "2.1.0"
 description = "DevOps multi-protocol split-tunneling VPN manager that preserves system routing, local LANs, and proxy overlays"
 readme = "README.md"
 license = { file = "LICENSE" }

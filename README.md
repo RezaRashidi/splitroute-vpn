@@ -22,10 +22,10 @@ Protocol backends are **not** installed automatically during setup; install only
 
 ### Option 1: Debian / Ubuntu `.deb` Package (Recommended)
 
-- [**Download `splitvpn_2.0.0_all.deb` (Latest Release)**](../../releases/latest/download/splitvpn_2.0.0_all.deb) · [All Releases](../../releases) (or build locally with `bash scripts/build-deb.sh`):
+- [**Download `splitvpn_2.1.0_all.deb` (Latest Release)**](../../releases/latest/download/splitvpn_2.1.0_all.deb) · [All Releases](../../releases) (or build locally with `bash scripts/build-deb.sh`):
 
 ```bash
-sudo apt install ./splitvpn_2.0.0_all.deb
+sudo apt install ./splitvpn_2.1.0_all.deb
 ```
 
 ### Option 2: Git Source or Tarball Install
