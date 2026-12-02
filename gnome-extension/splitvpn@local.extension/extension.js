@@ -11,8 +11,6 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 const CTL_BIN = '/usr/local/bin/splitvpn-ctl';
 const CLI_BIN = '/usr/local/bin/splitvpn';
 const GUI_BIN = '/usr/local/bin/splitvpn-gui';
-const STAMP_PATH = '/run/splitvpn/state-stamp';
-const CONFIG_PATH = '/etc/splitvpn/config.json';
 
 function execCommandAsync(argv, callback) {
     try {
@@ -81,20 +79,31 @@ class SplitVpnToggle extends QuickSettings.QuickMenuToggle {
             this._runCtl(['toggle', 'all']);
         });
 
+        this.menu.connect('open-state-changed', (_menu, isOpen) => {
+            if (isOpen && !this._destroyed)
+                this._refreshStatus();
+        });
+
         this._setupMonitors();
         this._refreshStatus();
     }
 
     _setupMonitors() {
         this._monitors = [];
-        for (const p of [STAMP_PATH, CONFIG_PATH]) {
+        for (const dirPath of ['/run/splitvpn', '/etc/splitvpn']) {
             try {
-                const file = Gio.File.new_for_path(p);
-                const mon = file.monitor_file(Gio.FileMonitorFlags.NONE, null);
-                mon.connect('changed', () => this._scheduleRefresh());
+                const dir = Gio.File.new_for_path(dirPath);
+                if (!dir.query_exists(null))
+                    continue;
+                const mon = dir.monitor_directory(Gio.FileMonitorFlags.NONE, null);
+                mon.connect('changed', (_m, file) => {
+                    const name = file?.get_basename?.() || '';
+                    if (!name || name === 'state-stamp' || name === 'config.json' || name === 'desired.json')
+                        this._scheduleRefresh();
+                });
                 this._monitors.push(mon);
             } catch (_e) {
-                // Ignore missing path during setup
+                // Ignore missing directory during setup
             }
         }
         this._pollTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 12, () => {
@@ -201,7 +210,7 @@ class SplitVpnToggle extends QuickSettings.QuickMenuToggle {
                 this._crossSection.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
                 for (const cr of quickCross) {
                     const item = new PopupMenu.PopupSwitchMenuItem(
-                        cr.label,
+                        `Cross: ${cr.label}`,
                         Boolean(cr.enabled)
                     );
                     item.connect('toggled', (_item, state) => {

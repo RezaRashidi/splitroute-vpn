@@ -283,7 +283,10 @@ class SplitVpnTrayService:
                     k: (p.get("connected"), p.get("local_ip"), p.get("last_error"), p.get("enabled"))
                     for k, p in self._status.get("profiles", {}).items()
                 },
-                "cross": [(c.get("profile"), c.get("id"), c.get("enabled")) for c in self._status.get("quick_cross_routes", [])],
+                "cross": [
+                    (c.get("profile"), c.get("id"), c.get("enabled"), c.get("label"), c.get("metric"), tuple(c.get("subnets") or []))
+                    for c in self._status.get("quick_cross_routes", [])
+                ],
                 "proxy": self._status.get("proxy", {}).get("active"),
             }, sort_keys=True)
             if snap != self._last_snapshot:

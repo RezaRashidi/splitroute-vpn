@@ -799,6 +799,13 @@ class TestAutostartAndDesktopShortcut(unittest.TestCase):
             self.assertFalse(desktop.ensure_tray_running(replace=False))
             m_popen.assert_not_called()
 
+    def test_extension_uses_directory_monitors_and_cross_section(self) -> None:
+        ext_path = ROOT_DIR / "gnome-extension" / "splitvpn@local.extension" / "extension.js"
+        txt = ext_path.read_text(encoding="utf-8")
+        self.assertIn("monitor_directory", txt)
+        self.assertIn("open-state-changed", txt)
+        self.assertIn("Cross: ${cr.label}", txt)
+
 
 if __name__ == "__main__":
     unittest.main()

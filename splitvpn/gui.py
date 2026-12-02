@@ -802,8 +802,12 @@ class SplitVpnWindow(Adw.ApplicationWindow):
         del_btn.add_css_class("destructive-action")
         del_btn.set_sensitive(len(profiles) > 1)
         del_btn.connect("clicked", self._on_delete_profile)
+        top_save_btn = Gtk.Button(label="Save & Apply")
+        top_save_btn.add_css_class("suggested-action")
+        top_save_btn.connect("clicked", lambda _b: self._on_save_and_apply())
         bar.append(add_btn)
         bar.append(del_btn)
+        bar.append(top_save_btn)
         self.profiles_box.append(bar)
 
         pkey = self.selected_profile
@@ -1223,7 +1227,7 @@ class SplitVpnWindow(Adw.ApplicationWindow):
             cur_prof = self.cfg["profiles"][pkey]
             existing_ids = {c["id"] for c in cur_prof.get("cross_routes", [])}
             idx = len(existing_ids) + 1
-            base_slug = target or "custom"
+            base_slug = (target or "custom")[:16]
             rid = f"x-{base_slug}-{idx}"
             while rid in existing_ids:
                 idx += 1
@@ -1259,9 +1263,10 @@ class SplitVpnWindow(Adw.ApplicationWindow):
         self._last_dialog = dlg
 
         def _resp(_d: Adw.AlertDialog, resp_id: str) -> None:
-            if resp_id == "add":
-                _commit()
+            if resp_id == "add" and _commit():
+                self._on_save_and_apply()
 
+        dlg._test_response = _resp
         dlg.connect("response", _resp)
         dlg.present(self)
         GLib.idle_add(lambda: lbl_row.grab_focus() and False)
