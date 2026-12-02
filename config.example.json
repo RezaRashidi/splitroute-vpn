@@ -43,25 +43,11 @@
       "unit": 10,
       "primary_subnets": ["10.10.0.0/24"],
       "extra_subnets": [],
-      "cross_routes": [
-        {
-          "id": "x-dc-dr",
-          "enabled": false,
-          "label": "DC DR via Primary",
-          "target_profile": "dc-dr",
-          "subnets": [],
-          "metric": 200,
-          "quick_toggle": true
-        }
-      ],
+      "cross_routes": [{"id": "x-dc-dr", "enabled": false, "label": "DC DR via Primary", "target_profile": "dc-dr", "subnets": [], "metric": 200, "quick_toggle": true}],
       "custom_routes": [],
       "nat_map": null,
       "mangle_rules": [],
-      "options": {
-        "ipsec_enabled": true,
-        "ike": "aes256-sha1-modp1024,aes128-sha1-modp1024,aes256-sha256-modp2048,3des-sha1-modp1024",
-        "esp": "aes256-sha1,aes128-sha1,aes256-sha256,3des-sha1"
-      },
+      "options": {"ipsec_enabled": true, "ike": "aes256-sha1-modp1024,aes128-sha1-modp1024,aes256-sha256-modp2048,3des-sha1-modp1024", "esp": "aes256-sha1,aes128-sha1,aes256-sha256,3des-sha1"},
       "credentials_configured": false
     },
     "dc-dr": {
@@ -78,13 +64,7 @@
       "custom_routes": [],
       "nat_map": null,
       "mangle_rules": [],
-      "options": {
-        "endpoint_port": 51820,
-        "address_cidr": "10.66.66.2/32",
-        "peer_public_key": "",
-        "persistent_keepalive": 25,
-        "mtu": 1420
-      },
+      "options": {"endpoint_port": 51820, "address_cidr": "10.66.66.2/32", "peer_public_key": "", "persistent_keepalive": 25, "mtu": 1420},
       "credentials_configured": false
     },
     "office-nat": {
@@ -99,20 +79,9 @@
       "extra_subnets": [],
       "cross_routes": [],
       "custom_routes": [],
-      "nat_map": {
-        "enabled": true,
-        "from_cidr": "172.30.1.0/24",
-        "to_cidr": "192.168.1.0/24",
-        "fwmark": "0x110",
-        "table_id": 1110,
-        "masquerade": true
-      },
+      "nat_map": {"enabled": true, "from_cidr": "172.30.1.0/24", "to_cidr": "192.168.1.0/24", "fwmark": "0x110", "table_id": 1110, "masquerade": true},
       "mangle_rules": [],
-      "options": {
-        "ipsec_enabled": false,
-        "ike": "aes256-sha1-modp1024,aes128-sha1-modp1024,aes256-sha256-modp2048,3des-sha1-modp1024",
-        "esp": "aes256-sha1,aes128-sha1,aes256-sha256,3des-sha1"
-      },
+      "options": {"ipsec_enabled": false, "ike": "aes256-sha1-modp1024,aes128-sha1-modp1024,aes256-sha256-modp2048,3des-sha1-modp1024", "esp": "aes256-sha1,aes128-sha1,aes256-sha256,3des-sha1"},
       "credentials_configured": false
     }
   },

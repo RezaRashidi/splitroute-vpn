@@ -8,30 +8,17 @@ Run **L2TP/IPsec, WireGuard, OpenVPN, and PPTP** tunnels simultaneously for spec
 
 ## Key Capabilities
 
-- **4 VPN Protocols in Unified Isolation**
-  - **L2TP / IPsec** (`strongswan` + `xl2tpd` + `pppd`, supporting both IPsec PSK and Plain L2TP, binding `left=` to the physical uplink IP to avoid TUN capture).
-  - **WireGuard** (direct kernel `ip link` + `wg setconf` with `Table=off`, `.conf` importer).
-  - **OpenVPN** (forced `--route-nopull`, strips `redirect-gateway`/`dhcp-option`/`route`, `.ovpn` sanitizer & importer).
-  - **PPTP** (`pppd` + `pptp` with `nodefaultroute` and configurable MPPE/EAP options).
-- **Auto-Detected Proxy Coexistence**
-  - Detects active `Clash/Mihomo`, `sing-box`, `v2ray/xray`, `Hiddify`, `NekoBox`, and `tun*` `ip rule` preferences and places SplitRoute bypass, 1:1 NAT, and subnet rules strictly above them.
-- **Local LAN Subnet Guard**
-  - Inspects connected physical interfaces (`wlan*`, `eth*`, `enp*`) and warns/blocks any VPN subnet route that overlaps your local network so switching networks never cuts off your router or LAN.
-- **1:1 NAT Map (`NETMAP` + `fwmark`)**
-  - Access remote subnets that collide with your office/home LAN (e.g., remote `192.168.1.0/24` mapped locally to `172.30.1.0/24`) without breaking local `192.168.1.0/24` connectivity.
-- **Customizable Per-Profile Cross-Routing**
-  - Define arbitrary `cross_routes` inside each profile to fail-over or route another profile's subnets through an alternate tunnel at a higher metric, toggleable live from CLI, GUI, Tray, or GNOME Quick Settings.
-- **Network Switch & Unstable Connection Watchdog**
-  - Monitors `ip -4 monitor route link` + tunnel health, rebuilds endpoint bypasses on network switches, reconnects desired tunnels with exponential backoff, and emits desktop notifications.
-- **Desktop-Agnostic Tray Icon + GTK4 GUI + Optional GNOME Extension**
-  - Native `org.kde.StatusNotifierItem` + `com.canonical.dbusmenu` tray working across KDE, XFCE, GNOME (`AppIndicator`), Cinnamon, MATE, and Waybar, with configurable left/middle click actions.
-  - 4-tab GTK4/Libadwaita GUI (`Control`, `Profiles`, `Logs`, `Settings`) with live filterable command/error logs and an on-demand Debian/Ubuntu package installer (`apt-get`).
+- **4 Protocols in Strict Split-Tunnel Isolation**: L2TP/IPsec & Plain L2TP (`left=` bound to physical uplink), WireGuard (`Table=off` + `.conf` importer), OpenVPN (`--route-nopull` + `.ovpn` sanitizer), and PPTP (`nodefaultroute`).
+- **Auto-Detected Proxy Coexistence**: Detects active proxy TUN rules and places SplitRoute bypass, 1:1 NAT, and subnet rules strictly above them.
+- **Local LAN Subnet Guard + 1:1 NAT Map**: Blocks overlapping VPN routes automatically; supports transparent `NETMAP` + `fwmark` aliasing (`172.30.1.0/24 -> 192.168.1.0/24`) without touching local LANs.
+- **Cross-Routing & Network Watchdog**: Toggle profile `cross_routes` live from CLI/GUI/Tray/GNOME Quick Settings; event-driven `ip monitor` watchdog heals bypasses & reconnects after Wi-Fi switches.
+- **System Tray + GTK4 GUI + Desktop Integration**: Native `StatusNotifierItem` + `DBusMenu` tray, 4-tab GTK4/Libadwaita manager, XDG autostart, Desktop shortcut, and optional GNOME Quick Settings extension.
 
 ---
 
 ## Installation
 
-SplitRoute VPN **does not install protocol packages automatically during initial setup**. Install only the software you use later via CLI (`splitvpn deps install <proto>`) or GUI **Settings → Protocol Packages**.
+Protocol backends are **not** installed automatically during setup; install only what you need via `splitvpn deps install <proto>` or GUI **Settings -> Protocol Packages**.
 
 ### Option 1: Debian / Ubuntu `.deb` Package (Recommended)
 
@@ -41,9 +28,7 @@ SplitRoute VPN **does not install protocol packages automatically during initial
 sudo apt install ./splitvpn_2.0.0_all.deb
 ```
 
-### Option 2: Direct Download / Git Source Install
-
-- Download the [**Latest Source Archive (.tar.gz)**](../../archive/refs/heads/main.tar.gz) or clone the repository and run the installer:
+### Option 2: Git Source or Tarball Install
 
 ```bash
 git clone https://github.com/<owner>/splitroute-vpn.git
@@ -51,7 +36,7 @@ cd splitroute-vpn
 sudo bash install.sh
 ```
 
-Or install directly from the archive without `git`:
+Or without `git`:
 
 ```bash
 curl -fsSL -L https://github.com/<owner>/splitroute-vpn/archive/refs/heads/main.tar.gz | tar -xz
@@ -59,61 +44,22 @@ cd splitroute-vpn-main
 sudo bash install.sh
 ```
 
-On Debian/Ubuntu, install any missing protocol backend on demand:
-
-```bash
-splitvpn deps check
-splitvpn deps install wireguard
-```
-
 ---
 
-## Quick Start (CLI)
+## Quick Start
 
 ```bash
-# Inspect environment (uplink, local LANs, detected proxy overlays, tunnels)
-splitvpn status
-
-# Connect / disconnect default tunnels or a specific profile
-splitvpn up all
-splitvpn up dc-primary
-splitvpn down office-nat
-
-# Toggle a customizable cross-route live
+splitvpn deps check                        # Check installed protocol backends
+splitvpn deps install wireguard            # Install optional backend on demand
+splitvpn status                            # Inspect uplink, LANs, proxy & tunnels
+splitvpn up all                            # Connect default tunnels
 splitvpn config cross toggle dc-primary x-dc-dr on
-
-# Run non-destructive kernel route verification
-splitvpn verify
-
-# View structured command, route, and watchdog logs
-splitvpn logs -n 50
-splitvpn logs --errors
-
-# Full backup (includes secrets, mode 0600), shareable export (no secrets), and restore/merge
-splitvpn config backup full-backup.json
-splitvpn config export team-template.json
-splitvpn config import full-backup.json --mode replace
-splitvpn config import team-template.json --mode merge
-
-# Manage Desktop shortcut & XDG tray autostart (works on GNOME, KDE, XFCE, MATE, Cinnamon)
-splitvpn desktop status
-splitvpn desktop shortcut on
-splitvpn desktop autostart on
-
-# Launch GUI or desktop-agnostic System Tray
-splitvpn gui
-splitvpn tray
+splitvpn config backup full-backup.json    # Full backup incl. secrets (mode 0600)
+splitvpn config export team-template.json  # Shareable template without secrets
+splitvpn gui                               # Launch GTK4 GUI
 ```
 
----
-
-## Security & Architecture
-
-- Credentials are isolated in `/etc/splitvpn/secrets.json` (`0600 root:root`), separate from `/etc/splitvpn/config.json` (`0644`).
-- Logged subprocess commands and `stdout`/`stderr` in `/var/log/splitvpn/splitvpn.log` automatically redact passwords, PSKs, WireGuard keys, and secrets.
-- Privilege separation via Polkit: tunnel toggles run via `splitvpn-ctl` (passwordless for local desktop `sudo`/`netdev` users); configuration writes and `apt-get` installs require `splitvpn-admin` (`auth_admin_keep`).
-
----
+Full CLI reference, architecture & Polkit security notes: [docs/CLI.md](docs/CLI.md).
 
 ## License
 
