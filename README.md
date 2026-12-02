@@ -35,7 +35,7 @@ SplitRoute VPN **does not install protocol packages automatically during initial
 
 ### Option 1: Debian / Ubuntu `.deb` Package (Recommended)
 
-- Download the `.deb` from [**GitHub Releases**](../../releases/latest) (or build locally with `bash scripts/build-deb.sh`):
+- [**Download `splitvpn_2.0.0_all.deb` (Latest Release)**](../../releases/latest/download/splitvpn_2.0.0_all.deb) · [All Releases](../../releases) (or build locally with `bash scripts/build-deb.sh`):
 
 ```bash
 sudo apt install ./splitvpn_2.0.0_all.deb
