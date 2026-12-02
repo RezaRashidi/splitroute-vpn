@@ -31,11 +31,31 @@ Run **L2TP/IPsec, WireGuard, OpenVPN, and PPTP** tunnels simultaneously for spec
 
 ## Installation
 
-SplitRoute VPN **does not install protocol packages automatically during initial setup**. Install only the software you use later via CLI or GUI **Settings → Protocol Packages**.
+SplitRoute VPN **does not install protocol packages automatically during initial setup**. Install only the software you use later via CLI (`splitvpn deps install <proto>`) or GUI **Settings → Protocol Packages**.
+
+### Option 1: Debian / Ubuntu `.deb` Package (Recommended)
+
+- Download the `.deb` from [**GitHub Releases**](../../releases/latest) (or build locally with `bash scripts/build-deb.sh`):
 
 ```bash
-git clone https://github.com/<your-username>/splitroute-vpn.git
+sudo apt install ./splitvpn_2.0.0_all.deb
+```
+
+### Option 2: Direct Download / Git Source Install
+
+- Download the [**Latest Source Archive (.tar.gz)**](../../archive/refs/heads/main.tar.gz) or clone the repository and run the installer:
+
+```bash
+git clone https://github.com/<owner>/splitroute-vpn.git
 cd splitroute-vpn
+sudo bash install.sh
+```
+
+Or install directly from the archive without `git`:
+
+```bash
+curl -fsSL -L https://github.com/<owner>/splitroute-vpn/archive/refs/heads/main.tar.gz | tar -xz
+cd splitroute-vpn-main
 sudo bash install.sh
 ```
 
@@ -69,10 +89,11 @@ splitvpn verify
 splitvpn logs -n 50
 splitvpn logs --errors
 
-# Export shareable config (no secrets) or full backup (0600), and import/merge
-splitvpn config export team-config.json
-splitvpn config export full-backup.json --include-secrets
-splitvpn config import team-config.json --mode merge
+# Full backup (includes secrets, mode 0600), shareable export (no secrets), and restore/merge
+splitvpn config backup full-backup.json
+splitvpn config export team-template.json
+splitvpn config import full-backup.json --mode replace
+splitvpn config import team-template.json --mode merge
 
 # Manage Desktop shortcut & XDG tray autostart (works on GNOME, KDE, XFCE, MATE, Cinnamon)
 splitvpn desktop status

@@ -1472,14 +1472,14 @@ class SplitVpnWindow(Adw.ApplicationWindow):
         # Backup, Import & Export
         io_grp = Adw.PreferencesGroup(
             title=_esc("Configuration Backup, Import & Export"),
-            description=_esc("Export shareable configs (without secrets) or full backups, and import or merge JSON files."),
+            description=_esc("Create full encrypted-disk backups (with passwords & private keys) or restore/merge JSON files."),
         )
         exp_row = Adw.ActionRow(
-            title=_esc("Export Configuration"),
-            subtitle=_esc("Save profiles, routing & optionally credentials to a portable JSON file"),
+            title=_esc("Backup / Export Configuration"),
+            subtitle=_esc("Saves full config + credentials/keys (mode 0600); optionally turn secrets off for sharing"),
         )
         _attach_help(exp_row, "config_export")
-        exp_btn = Gtk.Button(label="Export...", valign=Gtk.Align.CENTER)
+        exp_btn = Gtk.Button(label="Backup / Export...", valign=Gtk.Align.CENTER)
         exp_btn.connect("clicked", self._on_export_config_dialog)
         exp_row.add_suffix(exp_btn)
 
@@ -1748,14 +1748,14 @@ class SplitVpnWindow(Adw.ApplicationWindow):
             return
 
         dlg = Adw.AlertDialog(
-            heading="Export Configuration",
-            body="Choose whether exported JSON should include passwords, PSKs, and private keys.",
+            heading="Backup / Export Configuration",
+            body="Full backups include passwords, PSKs, WireGuard private keys, and OpenVPN keys (saved mode 0600). Turn off only when sharing a template with others.",
         )
         grp = Adw.PreferencesGroup()
         sec_row = Adw.SwitchRow(
-            title=_esc("Include Passwords & Private Keys"),
-            subtitle=_esc("Off = safe to share with team | On = full personal backup (saved 0600, requires admin auth)"),
-            active=False,
+            title=_esc("Include Passwords & Private Keys (Full Backup)"),
+            subtitle=_esc("On = full restorable backup (saved 0600, requires admin auth) | Off = shareable template without secrets"),
+            active=True,
         )
         _attach_help(sec_row, "config_export")
         grp.add(sec_row)

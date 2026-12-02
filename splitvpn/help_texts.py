@@ -456,9 +456,9 @@ FIELD_HELP: dict[str, tuple[str, str, str]] = {
         "Example: `Route prod DB via DC Primary`.",
     ),
     "config_export": (
-        "Export Configuration",
-        "Saves profiles, cross-routes, NAT maps, mangle rules, and settings into a portable JSON bundle (`splitvpn-bundle`).",
-        "Keep 'Include Passwords & Private Keys' OFF when sharing a team template. Turn it ON for a full personal backup (saved with strict `0600` file permissions).",
+        "Backup / Export Configuration",
+        "Saves profiles, cross-routes, NAT maps, mangle rules, settings, and (by default) passwords, PSKs & private keys into a `splitvpn-bundle` JSON file (`0600`).",
+        "Turn 'Include Passwords & Private Keys' OFF only when exporting a safe template to share with teammates.",
     ),
     "config_import": (
         "Import Configuration",

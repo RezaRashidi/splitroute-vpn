@@ -693,6 +693,12 @@ class TestConfigExportAndImport(unittest.TestCase):
                 self.assertEqual(out_secret.stat().st_mode & 0o777, 0o600)
                 self.assertTrue(json.loads(out_secret.read_text())["includes_secrets"])
 
+                out_backup = Path(td) / "full-backup.json"
+                rc_bak = cli.main(["config", "backup", str(out_backup)])
+                self.assertEqual(rc_bak, 0)
+                self.assertEqual(out_backup.stat().st_mode & 0o777, 0o600)
+                self.assertTrue(json.loads(out_backup.read_text())["includes_secrets"])
+
 
 class TestAutostartAndDesktopShortcut(unittest.TestCase):
     def test_desktop_shortcut_and_user_autostart_files(self) -> None:

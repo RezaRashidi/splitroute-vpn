@@ -232,9 +232,13 @@ def _build_parser() -> argparse.ArgumentParser:
     mg_tog.add_argument("id")
     mg_tog.add_argument("state", choices=["on", "off"])
 
-    cexp = cfg_sub.add_parser("export", help="Export portable configuration bundle JSON")
+    cexp = cfg_sub.add_parser("export", help="Export portable configuration JSON")
     cexp.add_argument("file", nargs="?", default="-", help="Output file path (default '-' prints JSON to stdout)")
     cexp.add_argument("--include-secrets", action="store_true", help="Include credentials/keys (prompts admin auth; file mode 0600)")
+
+    cbak = cfg_sub.add_parser("backup", help="Create full configuration backup JSON including secrets (mode 0600)")
+    cbak.add_argument("file", nargs="?", default="-", help="Backup file path (default '-' prints JSON to stdout)")
+    cbak.add_argument("--no-secrets", action="store_true", help="Omit secrets when saving a template")
 
     cimp = cfg_sub.add_parser("import", help="Import bundle or config.json from file or '-' (creates .bak backup)")
     cimp.add_argument("file")
@@ -417,8 +421,9 @@ def main(argv: list[str] | None = None) -> int:
                     cfg["watchdog"]["autoconnect_on_boot"] = args.autoconnect_boot == "on"
                 return _apply_payload({"config": validate_config(cfg)}, is_root)
 
-            if args.cfg_cmd == "export":
-                if args.include_secrets and not is_root:
+            if args.cfg_cmd in ("export", "backup"):
+                inc_secrets = (not bool(args.no_secrets)) if args.cfg_cmd == "backup" else bool(args.include_secrets)
+                if inc_secrets and not is_root:
                     proc = subprocess.run(
                         ["pkexec", ADMIN_BIN, "export-json", "--include-secrets"],
                         capture_output=True,
@@ -431,14 +436,14 @@ def main(argv: list[str] | None = None) -> int:
                         return proc.returncode
                     out_text = proc.stdout if proc.stdout.endswith("\n") else proc.stdout + "\n"
                 else:
-                    bundle = export_config_bundle(include_secrets=bool(args.include_secrets))
+                    bundle = export_config_bundle(include_secrets=inc_secrets)
                     out_text = json.dumps(bundle, indent=2) + "\n"
                 if args.file == "-":
                     sys.stdout.write(out_text)
                 else:
-                    mode = 0o600 if args.include_secrets else 0o644
+                    mode = 0o600 if inc_secrets else 0o644
                     atomic_write_text(Path(args.file), out_text, mode=mode)
-                    print(json.dumps({"ok": True, "path": args.file, "includes_secrets": bool(args.include_secrets)}, indent=2))
+                    print(json.dumps({"ok": True, "path": args.file, "includes_secrets": inc_secrets}, indent=2))
                 return 0
 
             if args.cfg_cmd == "import":
