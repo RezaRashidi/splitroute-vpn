@@ -17,6 +17,7 @@
   },
   "watchdog": {
     "enabled": true,
+    "autoconnect_on_boot": false,
     "reconnect_on_switch": true,
     "reconnect_on_drop": true,
     "check_interval_sec": 10,

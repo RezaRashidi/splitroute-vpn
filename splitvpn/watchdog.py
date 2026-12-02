@@ -106,6 +106,19 @@ def run_watchdog_once(state: dict[str, Any]) -> None:
                 sync_routes_locked(cfg)
             return
 
+    # 2b. Optional one-shot boot auto-connect for default profiles (once uplink is up)
+    if cur_sig[0] is not None and not state.get("boot_autoconnect_done"):
+        if desired:
+            state["boot_autoconnect_done"] = True
+        elif wd.get("autoconnect_on_boot", False):
+            state["boot_autoconnect_done"] = True
+            log_entry("INFO", "watchdog", "Boot auto-connect triggered for default profiles")
+            try:
+                connect_target("all", record_desired=True)
+                desired = get_desired_profiles()
+            except Exception as exc:
+                log_entry("WARN", "watchdog", f"Boot auto-connect warning: {exc}")
+
     # 3. Unstable network drop detection for desired profiles
     if not desired or not wd.get("reconnect_on_drop", True):
         return

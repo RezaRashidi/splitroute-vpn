@@ -38,6 +38,10 @@ if [ -n "$TARGET_UID" ] && [ "$TARGET_UID" != "0" ]; then
     if [ -n "$TARGET_USER" ]; then
         TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
         rm -rf "$TARGET_HOME/.local/share/gnome-shell/extensions/splitvpn@local.extension"
+        rm -f "$TARGET_HOME/.config/autostart/splitvpn-tray.desktop"
+        DESKTOP_DIR="$(su - "$TARGET_USER" -c 'xdg-user-dir DESKTOP 2>/dev/null' || true)"
+        [ -z "$DESKTOP_DIR" ] && DESKTOP_DIR="$TARGET_HOME/Desktop"
+        rm -f "$DESKTOP_DIR/io.github.splitvpn.Manager.desktop"
     fi
 fi
 

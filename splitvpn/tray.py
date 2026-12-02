@@ -18,7 +18,7 @@ gi.require_version("Gio", "2.0")
 gi.require_version("GLib", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from .config import RUNTIME_DIR, STATE_STAMP_FILE
+from .config import RUNTIME_DIR, STATE_STAMP_FILE, load_config
 from .engine import get_status
 from .logger import EVENTS_FILE
 
@@ -564,6 +564,13 @@ def _tray_pid_file() -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     args = list(argv) if argv is not None else list(sys.argv[1:])
+    if "--autostart" in args:
+        try:
+            tr_cfg = load_config().get("tray", {})
+            if not tr_cfg.get("enabled", True) or not tr_cfg.get("autostart", True):
+                return 0
+        except Exception:
+            pass
     replace = "--replace" in args
     pid_file = _tray_pid_file()
     pid_file.parent.mkdir(parents=True, exist_ok=True)

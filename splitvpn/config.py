@@ -75,6 +75,7 @@ def default_config() -> dict[str, Any]:
         },
         "watchdog": {
             "enabled": True,
+            "autoconnect_on_boot": False,
             "reconnect_on_switch": True,
             "reconnect_on_drop": True,
             "check_interval_sec": 10,
@@ -570,6 +571,7 @@ def validate_config(cfg: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("watchdog.max_retries must be between 1 and 50")
     out["watchdog"] = {
         "enabled": bool(wd.get("enabled", True)),
+        "autoconnect_on_boot": bool(wd.get("autoconnect_on_boot", False)),
         "reconnect_on_switch": bool(wd.get("reconnect_on_switch", True)),
         "reconnect_on_drop": bool(wd.get("reconnect_on_drop", True)),
         "check_interval_sec": check_interval,

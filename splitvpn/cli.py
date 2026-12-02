@@ -20,6 +20,7 @@ from .config import (
     validate_config,
 )
 from .deps import check_all_deps, install_protocol_deps
+from .desktop import get_desktop_status, set_desktop_shortcut, set_user_autostart
 from .engine import (
     apply_full_config,
     connect_target,
@@ -126,6 +127,14 @@ def _build_parser() -> argparse.ArgumentParser:
     dp_inst = dp_sub.add_parser("install", help="Install missing packages via apt-get")
     dp_inst.add_argument("target", choices=["all", "core", *PROTOCOLS_SUPPORTED])
 
+    dk = sub.add_parser("desktop", help="Manage desktop shortcut and XDG tray autostart")
+    dk_sub = dk.add_subparsers(dest="desktop_cmd", required=True)
+    dk_sub.add_parser("status", help="Show desktop shortcut & tray autostart status")
+    dk_sc = dk_sub.add_parser("shortcut", help="Create or remove Desktop launcher shortcut")
+    dk_sc.add_argument("state", choices=["on", "off"])
+    dk_as = dk_sub.add_parser("autostart", help="Enable or disable XDG user tray autostart")
+    dk_as.add_argument("state", choices=["on", "off"])
+
     cfg = sub.add_parser("config", help="View or modify configuration")
     cfg_sub = cfg.add_subparsers(dest="cfg_cmd", required=True)
     cfg_sub.add_parser("show", help="Show non-secret configuration JSON")
@@ -161,6 +170,7 @@ def _build_parser() -> argparse.ArgumentParser:
     rset.add_argument("--subnet-pref", type=int, default=None)
     rset.add_argument("--bypass-extra", default=None)
     rset.add_argument("--subnet-guard", choices=["on", "off"], default=None)
+    rset.add_argument("--autoconnect-boot", choices=["on", "off"], default=None)
 
     cset = cfg_sub.add_parser("set", help="Create or modify a VPN profile")
     cset.add_argument("profile")
@@ -314,6 +324,17 @@ def main(argv: list[str] | None = None) -> int:
                 time.sleep(1.5)
             return 0
 
+        if args.command == "desktop":
+            if args.desktop_cmd == "status":
+                print(json.dumps(get_desktop_status(), indent=2))
+                return 0
+            if args.desktop_cmd == "shortcut":
+                print(json.dumps(set_desktop_shortcut(args.state == "on"), indent=2))
+                return 0
+            if args.desktop_cmd == "autostart":
+                print(json.dumps(set_user_autostart(args.state == "on"), indent=2))
+                return 0
+
         if args.command == "deps":
             if args.deps_cmd == "check":
                 print(json.dumps(check_all_deps(), indent=2))
@@ -392,6 +413,8 @@ def main(argv: list[str] | None = None) -> int:
                     rt["subnet_guard_enabled"] = args.subnet_guard == "on"
                 if args.bypass_extra is not None:
                     rt["bypass_extra_cidrs"] = [s.strip() for s in args.bypass_extra.split(",") if s.strip()]
+                if args.autoconnect_boot is not None:
+                    cfg["watchdog"]["autoconnect_on_boot"] = args.autoconnect_boot == "on"
                 return _apply_payload({"config": validate_config(cfg)}, is_root)
 
             if args.cfg_cmd == "export":

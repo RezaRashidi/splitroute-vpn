@@ -115,8 +115,18 @@ FIELD_HELP: dict[str, tuple[str, str, str]] = {
     ),
     "tray_autostart": (
         "Autostart Tray on Desktop Login",
-        "Launches the tray icon automatically whenever you sign in to your desktop session.",
-        "Tip: Disable only if you prefer managing tunnels purely via terminal (`splitvpn`).",
+        "Launches the tray icon automatically whenever you sign in to your desktop session (`~/.config/autostart/splitvpn-tray.desktop`).",
+        "Syncs directly with your XDG user autostart entry on GNOME, KDE, XFCE, Cinnamon, and MATE.",
+    ),
+    "desktop_shortcut": (
+        "Desktop Application Shortcut",
+        "Places or removes the clickable `SplitRoute VPN` launcher icon directly on your Desktop folder (`io.github.splitvpn.Manager.desktop`).",
+        "Automatically marks the shortcut trusted on GNOME so double-clicking opens SplitRoute VPN immediately.",
+    ),
+    "wd_boot": (
+        "Auto-Connect Default Tunnels on Boot",
+        "When ON, `splitvpn-watchdog.service` automatically brings up profiles that have 'Connect with All On' enabled as soon as network uplink comes online at system startup.",
+        "Keep OFF if you prefer connecting manually from Tray/GUI after logging in.",
     ),
     "tray_notify": (
         "Show Desktop Notifications",

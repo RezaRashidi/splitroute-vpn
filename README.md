@@ -74,6 +74,11 @@ splitvpn config export team-config.json
 splitvpn config export full-backup.json --include-secrets
 splitvpn config import team-config.json --mode merge
 
+# Manage Desktop shortcut & XDG tray autostart (works on GNOME, KDE, XFCE, MATE, Cinnamon)
+splitvpn desktop status
+splitvpn desktop shortcut on
+splitvpn desktop autostart on
+
 # Launch GUI or desktop-agnostic System Tray
 splitvpn gui
 splitvpn tray

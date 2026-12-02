@@ -8,12 +8,14 @@ SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="/opt/splitvpn"
 MIGRATE_V1="auto"
 INSTALL_GNOME="auto"
+INSTALL_SHORTCUT="auto"
 
 for arg in "$@"; do
     case "$arg" in
         --migrate-v1) MIGRATE_V1="yes" ;;
         --no-migrate) MIGRATE_V1="no" ;;
         --no-gnome-ext) INSTALL_GNOME="no" ;;
+        --no-desktop-shortcut) INSTALL_SHORTCUT="no" ;;
     esac
 done
 
@@ -24,10 +26,15 @@ fi
 
 TARGET_UID="${PKEXEC_UID:-${SUDO_UID:-}}"
 TARGET_USER=""
+TARGET_HOME=""
 if [ -n "$TARGET_UID" ] && [ "$TARGET_UID" != "0" ]; then
     TARGET_USER="$(id -nu "$TARGET_UID" 2>/dev/null || true)"
 elif [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
     TARGET_USER="$SUDO_USER"
+    TARGET_UID="$(id -u "$TARGET_USER" 2>/dev/null || true)"
+fi
+if [ -n "$TARGET_USER" ]; then
+    TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 fi
 
 echo "==> Installing SplitRoute VPN into $INSTALL_DIR (no automatic apt-get runs)..."
@@ -183,23 +190,49 @@ done
 # Restart watchdog cleanly after apply & reconnect
 systemctl restart splitvpn-watchdog.service
 
-# Optional GNOME Shell extension (only when gnome-shell exists & user detected)
-if [ "$INSTALL_GNOME" != "no" ] && command -v gnome-shell >/dev/null 2>&1 && [ -n "$TARGET_USER" ]; then
-    TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
-    if [ -n "$TARGET_HOME" ] && [ -d "$TARGET_HOME" ]; then
-        EXT_DEST="$TARGET_HOME/.local/share/gnome-shell/extensions/splitvpn@local.extension"
-        OLD_EXT="$TARGET_HOME/.local/share/gnome-shell/extensions/l2tp-split-vpn@local.extension"
-        if [ -d "$OLD_EXT" ]; then
-            su - "$TARGET_USER" -c "gnome-extensions disable l2tp-split-vpn@local.extension >/dev/null 2>&1 || true"
-            rm -rf "$OLD_EXT"
-        fi
-        mkdir -p "$(dirname "$EXT_DEST")"
-        rm -rf "$EXT_DEST"
-        cp -a "$SRC_DIR/gnome-extension/splitvpn@local.extension" "$EXT_DEST"
-        chown -R "$TARGET_USER:$TARGET_USER" "$EXT_DEST"
-        su - "$TARGET_USER" -c "gnome-extensions enable splitvpn@local.extension >/dev/null 2>&1 || true"
-        echo "==> Installed optional GNOME extension splitvpn@local.extension for $TARGET_USER"
+# Sync user XDG autostart & optional Desktop shortcut
+if [ -n "$TARGET_USER" ] && [ -n "$TARGET_HOME" ] && [ -d "$TARGET_HOME" ]; then
+    AUTOSTART_ON="$(PYTHONPATH="$INSTALL_DIR" /usr/bin/python3 -c 'from splitvpn.config import load_config; print("1" if load_config().get("tray", {}).get("autostart", True) else "0")' 2>/dev/null || echo "1")"
+    AS_DIR="$TARGET_HOME/.config/autostart"
+    mkdir -p "$AS_DIR"
+    if [ "$AUTOSTART_ON" = "1" ]; then
+        PYTHONPATH="$INSTALL_DIR" /usr/bin/python3 -c "from pathlib import Path; from splitvpn.desktop import set_user_autostart; set_user_autostart(True, autostart_dir=Path('$AS_DIR'))"
+    else
+        PYTHONPATH="$INSTALL_DIR" /usr/bin/python3 -c "from pathlib import Path; from splitvpn.desktop import set_user_autostart; set_user_autostart(False, autostart_dir=Path('$AS_DIR'))"
     fi
+    chown -R "$TARGET_USER:$TARGET_USER" "$AS_DIR"
+    echo "==> Synced XDG tray autostart ($AS_DIR/splitvpn-tray.desktop)"
+
+    if [ "$INSTALL_SHORTCUT" != "no" ]; then
+        DESKTOP_DIR="$(su - "$TARGET_USER" -c 'xdg-user-dir DESKTOP 2>/dev/null' || true)"
+        [ -z "$DESKTOP_DIR" ] && DESKTOP_DIR="$TARGET_HOME/Desktop"
+        if [ -d "$DESKTOP_DIR" ] || command -v xdg-user-dir >/dev/null 2>&1; then
+            mkdir -p "$DESKTOP_DIR"
+            SC_FILE="$DESKTOP_DIR/io.github.splitvpn.Manager.desktop"
+            install -m 0755 "$SRC_DIR/packaging/io.github.splitvpn.Manager.desktop" "$SC_FILE"
+            chown "$TARGET_USER:$TARGET_USER" "$SC_FILE"
+            if command -v gio >/dev/null 2>&1 && [ -n "$TARGET_UID" ] && [ -S "/run/user/$TARGET_UID/bus" ]; then
+                su - "$TARGET_USER" -c "DBUS_SESSION_BUS_ADDRESS='unix:path=/run/user/$TARGET_UID/bus' gio set '$SC_FILE' metadata::trusted true" >/dev/null 2>&1 || true
+            fi
+            echo "==> Installed Desktop shortcut: $SC_FILE"
+        fi
+    fi
+fi
+
+# Optional GNOME Shell extension (only when gnome-shell exists & user detected)
+if [ "$INSTALL_GNOME" != "no" ] && command -v gnome-shell >/dev/null 2>&1 && [ -n "$TARGET_USER" ] && [ -n "$TARGET_HOME" ] && [ -d "$TARGET_HOME" ]; then
+    EXT_DEST="$TARGET_HOME/.local/share/gnome-shell/extensions/splitvpn@local.extension"
+    OLD_EXT="$TARGET_HOME/.local/share/gnome-shell/extensions/l2tp-split-vpn@local.extension"
+    if [ -d "$OLD_EXT" ]; then
+        su - "$TARGET_USER" -c "gnome-extensions disable l2tp-split-vpn@local.extension >/dev/null 2>&1 || true"
+        rm -rf "$OLD_EXT"
+    fi
+    mkdir -p "$(dirname "$EXT_DEST")"
+    rm -rf "$EXT_DEST"
+    cp -a "$SRC_DIR/gnome-extension/splitvpn@local.extension" "$EXT_DEST"
+    chown -R "$TARGET_USER:$TARGET_USER" "$EXT_DEST"
+    su - "$TARGET_USER" -c "gnome-extensions enable splitvpn@local.extension >/dev/null 2>&1 || true"
+    echo "==> Installed optional GNOME extension splitvpn@local.extension for $TARGET_USER"
 fi
 
 echo "==> Checking protocol dependency availability (install on demand if needed):"

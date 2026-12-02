@@ -15,7 +15,7 @@ from unittest import mock
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
-from splitvpn import cli, config, ctl, deps, engine, logger, net, proxy_detect, tray, watchdog  # noqa: E402
+from splitvpn import cli, config, ctl, deps, desktop, engine, logger, net, proxy_detect, tray, watchdog  # noqa: E402
 from splitvpn.providers import l2tp, openvpn, pptp, wireguard  # noqa: E402
 
 _TEST_LOG_DIR: tempfile.TemporaryDirectory[str] | None = None
@@ -692,6 +692,77 @@ class TestConfigExportAndImport(unittest.TestCase):
                 self.assertEqual(rc, 0)
                 self.assertEqual(out_secret.stat().st_mode & 0o777, 0o600)
                 self.assertTrue(json.loads(out_secret.read_text())["includes_secrets"])
+
+
+class TestAutostartAndDesktopShortcut(unittest.TestCase):
+    def test_desktop_shortcut_and_user_autostart_files(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            desk_dir = root / "Desktop"
+            as_dir = root / "autostart"
+
+            with mock.patch("splitvpn.desktop._mark_gio_trusted") as m_gio:
+                res_on = desktop.set_desktop_shortcut(True, desktop_dir=desk_dir)
+                sc_path = Path(res_on["path"])
+                self.assertTrue(sc_path.exists())
+                self.assertEqual(sc_path.stat().st_mode & 0o777, 0o755)
+                self.assertIn("Exec=/usr/local/bin/splitvpn-gui", sc_path.read_text(encoding="utf-8"))
+                m_gio.assert_called_once_with(sc_path)
+                self.assertTrue(desktop.is_desktop_shortcut_installed(desk_dir))
+
+            res_off = desktop.set_desktop_shortcut(False, desktop_dir=desk_dir)
+            self.assertFalse(Path(res_off["path"]).exists())
+            self.assertFalse(desktop.is_desktop_shortcut_installed(desk_dir))
+
+            res_as_off = desktop.set_user_autostart(False, autostart_dir=as_dir)
+            as_path = Path(res_as_off["path"])
+            txt_off = as_path.read_text(encoding="utf-8")
+            self.assertIn("Hidden=true", txt_off)
+            self.assertIn("X-GNOME-Autostart-enabled=false", txt_off)
+            self.assertFalse(desktop.is_user_autostart_enabled(as_dir))
+
+            desktop.set_user_autostart(True, autostart_dir=as_dir)
+            txt_on = as_path.read_text(encoding="utf-8")
+            self.assertIn("Hidden=false", txt_on)
+            self.assertIn("--autostart --replace", txt_on)
+            self.assertTrue(desktop.is_user_autostart_enabled(as_dir))
+
+    def test_tray_autostart_flag_respects_config_disabled(self) -> None:
+        cfg = config.default_config()
+        cfg["tray"]["autostart"] = False
+        with mock.patch("splitvpn.tray.load_config", return_value=cfg):
+            rc = tray.main(["--autostart"])
+            self.assertEqual(rc, 0)
+
+    def test_watchdog_autoconnect_on_boot_runs_once(self) -> None:
+        cfg = config.default_config()
+        cfg["watchdog"]["autoconnect_on_boot"] = True
+        env = {
+            "uplink": net.UplinkRoute("192.168.1.1", "wlp2s0", "192.168.1.10"),
+            "local_lans": [],
+            "proxy": {"interfaces": [], "min_rule_pref": None},
+        }
+        state: dict = {}
+        with (
+            mock.patch("splitvpn.watchdog.load_config", return_value=cfg),
+            mock.patch("splitvpn.watchdog.reconcile_startup_state"),
+            mock.patch("splitvpn.watchdog.get_desired_profiles", side_effect=[[], [], []]),
+            mock.patch("splitvpn.watchdog.detect_environment", return_value=env),
+            mock.patch("splitvpn.watchdog.connect_target", return_value={"dc-primary": {"ok": True}}) as m_conn,
+        ):
+            watchdog.run_watchdog_once(state)
+            self.assertTrue(state["boot_autoconnect_done"])
+            m_conn.assert_called_once_with("all", record_desired=True)
+
+        # Subsequent cycles with desired empty (user manually disconnected) must NOT reconnect again
+        with (
+            mock.patch("splitvpn.watchdog.load_config", return_value=cfg),
+            mock.patch("splitvpn.watchdog.get_desired_profiles", return_value=[]),
+            mock.patch("splitvpn.watchdog.detect_environment", return_value=env),
+            mock.patch("splitvpn.watchdog.connect_target") as m_conn2,
+        ):
+            watchdog.run_watchdog_once(state)
+            m_conn2.assert_not_called()
 
 
 if __name__ == "__main__":
