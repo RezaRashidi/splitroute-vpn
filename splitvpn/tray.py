@@ -19,6 +19,7 @@ gi.require_version("GLib", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from .config import RUNTIME_DIR, STATE_STAMP_FILE, load_config
+from .desktop import tray_pid_file
 from .engine import get_status
 from .logger import EVENTS_FILE
 
@@ -450,7 +451,7 @@ class SplitVpnTrayService:
         any_up = int(st.get("active_count", 0)) > 0
         _add("Disconnect All" if any_up else "Connect All", lambda: self._run_ctl_bg(["down" if any_up else "up", "all"]))
         _add("Open SplitRoute GUI...", self._launch_gui)
-        _add("Quit Tray Icon", self._loop.quit)
+        _add("Hide Tray Icon (Tunnels Stay Active)", self._loop.quit)
         self._menu_items = items
 
     def _on_sni_get_prop(self, _conn: Any, _sender: str, _path: str, _iface: str, prop: str) -> GLib.Variant | None:
@@ -555,13 +556,6 @@ class SplitVpnTrayService:
         inv.return_value(None)
 
 
-def _tray_pid_file() -> Path:
-    xdg = os.environ.get("XDG_RUNTIME_DIR")
-    if xdg:
-        return Path(xdg) / "splitvpn-tray.pid"
-    return Path.home() / ".cache" / "splitvpn-tray.pid"
-
-
 def main(argv: list[str] | None = None) -> int:
     args = list(argv) if argv is not None else list(sys.argv[1:])
     if "--autostart" in args:
@@ -572,7 +566,7 @@ def main(argv: list[str] | None = None) -> int:
         except Exception:
             pass
     replace = "--replace" in args
-    pid_file = _tray_pid_file()
+    pid_file = tray_pid_file()
     pid_file.parent.mkdir(parents=True, exist_ok=True)
     if pid_file.exists():
         try:

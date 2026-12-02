@@ -770,6 +770,35 @@ class TestAutostartAndDesktopShortcut(unittest.TestCase):
             watchdog.run_watchdog_once(state)
             m_conn2.assert_not_called()
 
+    def test_ensure_tray_running_respects_enabled_and_restarts_after_exit(self) -> None:
+        cfg_on = config.default_config()
+        cfg_on["tray"]["enabled"] = True
+        cfg_off = config.default_config()
+        cfg_off["tray"]["enabled"] = False
+
+        with (
+            mock.patch("splitvpn.desktop.load_config", return_value=cfg_on),
+            mock.patch("splitvpn.desktop.is_tray_running", return_value=False),
+            mock.patch("subprocess.Popen") as m_popen,
+        ):
+            self.assertTrue(desktop.ensure_tray_running(replace=False))
+            m_popen.assert_called_once()
+
+        with (
+            mock.patch("splitvpn.desktop.load_config", return_value=cfg_on),
+            mock.patch("splitvpn.desktop.is_tray_running", return_value=True),
+            mock.patch("subprocess.Popen") as m_popen,
+        ):
+            self.assertFalse(desktop.ensure_tray_running(replace=False))
+            m_popen.assert_not_called()
+
+        with (
+            mock.patch("splitvpn.desktop.load_config", return_value=cfg_off),
+            mock.patch("subprocess.Popen") as m_popen,
+        ):
+            self.assertFalse(desktop.ensure_tray_running(replace=False))
+            m_popen.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

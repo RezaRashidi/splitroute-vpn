@@ -110,8 +110,8 @@ FIELD_HELP: dict[str, tuple[str, str, str]] = {
     # ------------------------------------------------------------------
     "tray_enabled": (
         "Enable System Tray Icon",
-        "Controls whether the desktop-agnostic StatusNotifierItem indicator should run for quick status and toggling.",
-        "Works across GNOME (Ubuntu AppIndicator), KDE Plasma, XFCE, Waybar, Cinnamon, and MATE.",
+        "Controls whether the StatusNotifierItem indicator runs for quick status and toggling.",
+        "While ON, the tray starts automatically at login AND whenever you open the GUI (even if you previously hid/exited the tray icon). Turn OFF to stop and keep it hidden. Note: exiting the tray or closing GUI never disconnects active VPN tunnels.",
     ),
     "tray_autostart": (
         "Autostart Tray on Desktop Login",

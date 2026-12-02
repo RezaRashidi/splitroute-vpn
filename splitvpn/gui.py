@@ -38,10 +38,12 @@ from .config import (
     validate_config,
 )
 from .desktop import (
+    ensure_tray_running,
     is_desktop_shortcut_installed,
     resolve_desktop_dir,
     set_desktop_shortcut,
     set_user_autostart,
+    stop_tray_process,
 )
 from .engine import get_status, verify_routing
 from .help_texts import FIELD_HELP, SETTINGS_GUIDE_SECTIONS
@@ -1628,7 +1630,10 @@ class SplitVpnWindow(Adw.ApplicationWindow):
 
     def _on_restart_tray(self, _btn: Gtk.Button) -> None:
         try:
-            subprocess.Popen(["/usr/local/bin/splitvpn-tray", "--replace"])
+            if not self.cfg.get("tray", {}).get("enabled", True):
+                self._toast("Enable System Tray Icon in Settings first")
+                return
+            ensure_tray_running(replace=True)
             self._toast("System tray restarted")
         except Exception as exc:
             self._show_error_dialog("Tray Error", str(exc))
@@ -1676,8 +1681,12 @@ class SplitVpnWindow(Adw.ApplicationWindow):
                 return
             try:
                 set_user_autostart(bool(validated["tray"]["autostart"]))
+                if validated["tray"]["enabled"]:
+                    ensure_tray_running(replace=True)
+                else:
+                    stop_tray_process()
             except Exception as exc:
-                log_entry("WARN", "tray", f"User autostart sync warning: {exc}")
+                log_entry("WARN", "tray", f"Tray lifecycle sync warning: {exc}")
             self.secret_drafts.clear()
             self._toast("Configuration saved & applied")
             self.refresh_all(reload_cfg=True)
@@ -1883,6 +1892,11 @@ class SplitVpnApp(Adw.Application):
         self.initial_tab = initial_tab
 
     def do_activate(self) -> None:
+        if self.get_application_id() == APP_ID and not os.environ.get("SPLITVPN_NO_AUTO_TRAY"):
+            try:
+                ensure_tray_running(replace=False)
+            except Exception as exc:
+                log_entry("WARN", "tray", f"Auto-start tray from GUI failed: {exc}")
         win = self.props.active_window
         if not win:
             win = SplitVpnWindow(self, initial_tab=self.initial_tab)
