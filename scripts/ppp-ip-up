@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+
+PROFILE="${6:-${PPP_IPPARAM:-}}"
+if [ -z "$PROFILE" ]; then
+    exit 0
+fi
+
+if [ -f "/etc/ppp/options.splitvpn.l2tp.${PROFILE}" ] || [ -f "/etc/ppp/peers/splitvpn-pptp-${PROFILE}" ]; then
+    (/usr/local/bin/splitvpn-ctl iface-event up "$PROFILE" >/dev/null 2>&1) &
+fi
+exit 0

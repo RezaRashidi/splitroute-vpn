@@ -1,0 +1,15 @@
+[Unit]
+Description=SplitRoute VPN Network Switch & Resilience Watchdog
+After=network-online.target strongswan-starter.service xl2tpd.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/splitvpn watchdog
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

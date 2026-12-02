@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SplitRoute VPN Tray
+Comment=System tray indicator and notifications for SplitRoute VPN
+Exec=/usr/local/bin/splitvpn-tray
+Icon=io.github.splitvpn.Manager
+Terminal=false
+Categories=Network;System;
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

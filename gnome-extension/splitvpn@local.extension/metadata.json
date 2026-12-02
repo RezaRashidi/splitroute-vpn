@@ -1,0 +1,7 @@
+{
+  "uuid": "splitvpn@local.extension",
+  "name": "SplitRoute VPN",
+  "description": "Multi-protocol split-tunnel VPN quick settings panel with customizable cross-routing",
+  "shell-version": ["45", "46", "47"],
+  "version": 2
+}

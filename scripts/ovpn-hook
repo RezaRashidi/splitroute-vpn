@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+
+PROFILE="${SPLITVPN_PROFILE:-}"
+EV="${script_type:-up}"
+if [ -z "$PROFILE" ]; then
+    exit 0
+fi
+
+if [ "$EV" != "up" ] && [ "$EV" != "down" ]; then
+    EV="up"
+fi
+
+(/usr/local/bin/splitvpn-ctl iface-event "$EV" "$PROFILE" >/dev/null 2>&1) &
+exit 0

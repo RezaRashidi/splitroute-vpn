@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "splitvpn"
+version = "2.0.0"
+description = "DevOps multi-protocol split-tunneling VPN manager that preserves system routing, local LANs, and proxy overlays"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+  { name = "SplitRoute VPN Contributors" }
+]
+keywords = ["vpn", "split-tunnel", "l2tp", "wireguard", "openvpn", "pptp", "devops", "linux", "routing"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: X11 Applications :: GTK",
+  "Intended Audience :: System Administrators",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: System :: Networking",
+]
+
+[project.scripts]
+splitvpn = "splitvpn.cli:main"
+splitvpn-ctl = "splitvpn.ctl:main_ctl"
+splitvpn-admin = "splitvpn.ctl:main_admin"
+splitvpn-gui = "splitvpn.gui:main"
+splitvpn-tray = "splitvpn.tray:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["splitvpn*"]

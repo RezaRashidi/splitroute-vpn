@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>SplitRoute VPN</vendor>
+  <action id="io.github.splitvpn.Manager.ctl">
+    <description>Control SplitRoute VPN tunnels and cross-routes</description>
+    <message>Authentication is required to toggle SplitRoute VPN tunnels</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/splitvpn-ctl</annotate>
+  </action>
+
+  <action id="io.github.splitvpn.Manager.admin">
+    <description>Save SplitRoute VPN configuration and install protocol dependencies</description>
+    <message>Authentication is required to update SplitRoute VPN configuration or install packages</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/splitvpn-admin</annotate>
+  </action>
+</policyconfig>

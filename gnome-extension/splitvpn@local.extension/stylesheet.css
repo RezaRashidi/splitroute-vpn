@@ -1,0 +1,11 @@
+/* SplitRoute VPN GNOME Quick Settings styling */
+.splitvpn-section-title {
+    font-weight: 700;
+    font-size: 0.9em;
+    opacity: 0.78;
+}
+
+.splitvpn-status-label {
+    font-size: 0.88em;
+    opacity: 0.82;
+}

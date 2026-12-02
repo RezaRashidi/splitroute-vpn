@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=SplitRoute VPN
+GenericName=Multi-Protocol Split VPN Manager
+Comment=Manage simultaneous L2TP, WireGuard, OpenVPN, and PPTP split-routed tunnels without disrupting proxy overlays or LANs
+Exec=/usr/local/bin/splitvpn-gui
+Icon=io.github.splitvpn.Manager
+Terminal=false
+Categories=Network;System;Settings;
+Keywords=vpn;split;tunnel;l2tp;wireguard;openvpn;pptp;routing;
+StartupNotify=true
+StartupWMClass=io.github.splitvpn.Manager
