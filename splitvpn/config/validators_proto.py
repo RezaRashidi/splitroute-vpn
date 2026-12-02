@@ -15,7 +15,12 @@ def _validate_protocol_options(proto: str, raw_opts: dict[str, Any], name: str) 
         esp = str(opts.get("esp") or DEFAULT_ESP).strip()
         if not SAFE_CIPHER_RE.match(ike) or not SAFE_CIPHER_RE.match(esp):
             raise ValueError(f"Invalid IKE/ESP characters for {name}")
-        return {"ipsec_enabled": bool(opts.get("ipsec_enabled", True)), "ike": ike, "esp": esp}
+        return {
+            "ipsec_enabled": bool(opts.get("ipsec_enabled", True)),
+            "randomize_source_port": bool(opts.get("randomize_source_port", False)),
+            "ike": ike,
+            "esp": esp,
+        }
     if proto == "wireguard":
         port = int(opts.get("endpoint_port", 51820))
         if not (1 <= port <= 65535):

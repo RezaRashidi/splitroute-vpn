@@ -18,7 +18,7 @@ def default_profiles() -> dict[str, Any]:
                 "target_profile": "dc-dr", "subnets": [], "metric": 200, "quick_toggle": True,
             }],
             "custom_routes": [], "nat_map": None, "mangle_rules": [],
-            "options": {"ipsec_enabled": True, "ike": DEFAULT_IKE, "esp": DEFAULT_ESP},
+            "options": {"ipsec_enabled": True, "randomize_source_port": False, "ike": DEFAULT_IKE, "esp": DEFAULT_ESP},
             "credentials_configured": False,
         },
         "dc-dr": {
@@ -36,7 +36,7 @@ def default_profiles() -> dict[str, Any]:
             "cross_routes": [], "custom_routes": [],
             "nat_map": {"enabled": True, "from_cidr": "172.30.1.0/24", "to_cidr": "192.168.1.0/24", "fwmark": "0x110", "table_id": 1110, "masquerade": True},
             "mangle_rules": [],
-            "options": {"ipsec_enabled": False, "ike": DEFAULT_IKE, "esp": DEFAULT_ESP},
+            "options": {"ipsec_enabled": False, "randomize_source_port": False, "ike": DEFAULT_IKE, "esp": DEFAULT_ESP},
             "credentials_configured": False,
         },
     }

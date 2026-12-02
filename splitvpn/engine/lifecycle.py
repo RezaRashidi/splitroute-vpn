@@ -12,6 +12,7 @@ from ..providers import l2tp
 from .bypass import _ensure_bypass_for_prefixes, _resolve_profile_server_ip
 from .env import detect_environment
 from .firewall import _normalize_existing_rule
+from .l2tp_nat import prepare_connect_l2tp_nat
 from .profile_connect import _connect_single_profile
 from .routes_sync import sync_routes_locked
 from .runtime_state import _update_desired_profiles
@@ -73,9 +74,12 @@ def connect_target(target: str, *, record_desired: bool = True) -> dict[str, Any
         if not Path("/etc/ipsec.d/splitvpn.conf").exists() and any(cfg["profiles"][n]["protocol"] == "l2tp" for n in names):
             l2tp.sync_system_configs(cfg, secrets, left_ip=uplink.src, any_l2tp_up=False)
         resolved_map = _setup_connect_bypass(cfg, names, uplink, env["priorities"]["bypass"])
-        results = {
-            name: _connect_single_profile(name, cfg["profiles"][name], secrets.get(name, {}), cfg, uplink.src, resolved_map)
-            for name in names
-        }
-        sync_routes_locked(cfg, resolved_endpoints=resolved_map)
+        prepare_connect_l2tp_nat(cfg, names, uplink, resolved_map)
+        try:
+            results = {
+                name: _connect_single_profile(name, cfg["profiles"][name], secrets.get(name, {}), cfg, uplink.src, resolved_map)
+                for name in names
+            }
+        finally:
+            sync_routes_locked(cfg, resolved_endpoints=resolved_map)
         return results

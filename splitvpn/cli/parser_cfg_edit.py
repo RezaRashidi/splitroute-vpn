@@ -17,6 +17,7 @@ def add_cfg_edit_subparsers(cfg_sub: argparse._SubParsersAction[argparse.Argumen
     cset.add_argument("--password", default=None)
     cset.add_argument("--psk", default=None)
     cset.add_argument("--ipsec", choices=["on", "off"], default=None)
+    cset.add_argument("--l2tp-random-sport", choices=["on", "off"], default=None, help="Randomize plain-L2TP UDP source port")
     cset.add_argument("--subnets", default=None)
     cset.add_argument("--extra-subnets", default=None)
     cset.add_argument("--enabled", choices=["on", "off"], default=None)

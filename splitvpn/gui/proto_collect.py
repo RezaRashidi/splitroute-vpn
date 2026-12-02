@@ -12,6 +12,7 @@ def collect_protocol_fields(ed: dict[str, Any], prof: dict[str, Any], sec: dict[
     if rendered_proto == "l2tp":
         prof["options"] = {
             "ipsec_enabled": ed["l2tp_ipsec"].get_active(),
+            "randomize_source_port": ed["l2tp_random_sport"].get_active(),
             "ike": ed["l2tp_ike"].get_text().strip() or DEFAULT_IKE,
             "esp": ed["l2tp_esp"].get_text().strip() or DEFAULT_ESP,
         }

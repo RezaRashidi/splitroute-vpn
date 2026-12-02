@@ -20,10 +20,18 @@ def build_protocol_settings_group(prof: dict[str, Any], draft: dict[str, str], e
     if proto == "l2tp":
         ed["l2tp_password"] = _entry_row("PPP Password", draft.get("password", ""), password=True, help_key="l2tp_password")
         ed["l2tp_ipsec"] = _switch_row("Enable IPsec PSK", "Disable for plain L2TP without IPsec", opts.get("ipsec_enabled", True), help_key="l2tp_ipsec")
+        ed["l2tp_random_sport"] = _switch_row(
+            "Randomize L2TP Source Port (Plain L2TP)",
+            "Map outbound UDP 1701 -> ephemeral port when IPsec is OFF to bypass router L2TP ALG",
+            opts.get("randomize_source_port", False),
+            help_key="l2tp_random_sport",
+        )
+        ed["l2tp_random_sport"].set_sensitive(not ed["l2tp_ipsec"].get_active())
+        ed["l2tp_ipsec"].connect("notify::active", lambda sw, _p, rs=ed["l2tp_random_sport"]: rs.set_sensitive(not sw.get_active()))
         ed["l2tp_psk"] = _entry_row("IPsec Pre-Shared Key (PSK)", draft.get("psk", ""), password=True, help_key="l2tp_psk")
         ed["l2tp_ike"] = _entry_row("IKE Algorithms", opts.get("ike", DEFAULT_IKE), help_key="l2tp_ike")
         ed["l2tp_esp"] = _entry_row("ESP Algorithms", opts.get("esp", DEFAULT_ESP), help_key="l2tp_esp")
-        for r in (ed["l2tp_password"], ed["l2tp_ipsec"], ed["l2tp_psk"], ed["l2tp_ike"], ed["l2tp_esp"]):
+        for r in (ed["l2tp_password"], ed["l2tp_ipsec"], ed["l2tp_random_sport"], ed["l2tp_psk"], ed["l2tp_ike"], ed["l2tp_esp"]):
             pgrp.add(r)
     elif proto == "wireguard":
         ed["wg_priv"] = _entry_row("Client PrivateKey", draft.get("wg_private_key", ""), password=True, help_key="wg_priv")

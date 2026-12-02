@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .iptables import build_mangle_rule_iptables_cmd
+from .l2tp_nat import build_l2tp_sport_nat_cmd, is_plain_l2tp_random_sport
 from .routes import compute_custom_route_specs, compute_profile_routes
 from .rules import parse_managed_rules, plan_bypass_rules_and_routes
 from .types import (
@@ -25,9 +26,11 @@ __all__ = [
     "NAT_OUT_CHAIN",
     "NAT_POST_CHAIN",
     "UplinkRoute",
+    "build_l2tp_sport_nat_cmd",
     "build_mangle_rule_iptables_cmd",
     "compute_custom_route_specs",
     "compute_profile_routes",
+    "is_plain_l2tp_random_sport",
     "parse_default_route",
     "parse_iface_ipv4",
     "parse_managed_rules",

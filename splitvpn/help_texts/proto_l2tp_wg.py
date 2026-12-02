@@ -13,6 +13,11 @@ PROTO_L2TP_WG_HELP: dict[str, tuple[str, str, str]] = {
         "Wraps L2TP inside strongSwan IKEv1 IPsec transport encryption using a Pre-Shared Key.",
         "Scenario: Turn OFF only for legacy/internal plain L2TP servers that do not use IPsec.",
     ),
+    "l2tp_random_sport": (
+        "Randomize L2TP Source Port (Plain L2TP)",
+        "Applies an iptables MASQUERADE rule mapping outbound UDP 1701 -> 41000-60999 when IPsec is disabled.",
+        "Scenario: Enable if your router's L2TP ALG corrupts plaintext 1701->1701 tunnels behind NAT (has no effect while IPsec is ON).",
+    ),
     "l2tp_psk": (
         "IPsec Pre-Shared Key (PSK)",
         "Shared IPsec secret required by the remote L2TP/IPsec server before L2TP control frames begin.",

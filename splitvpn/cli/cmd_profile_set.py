@@ -56,8 +56,11 @@ def handle_config_set(args: argparse.Namespace, is_root: bool) -> int:
         prof["enabled"] = args.enabled == "on"
     if args.default_connect is not None:
         prof["default_connect"] = args.default_connect == "on"
-    if args.ipsec is not None and prof["protocol"] == "l2tp":
-        prof.setdefault("options", {})["ipsec_enabled"] = args.ipsec == "on"
+    if prof["protocol"] == "l2tp":
+        if args.ipsec is not None:
+            prof.setdefault("options", {})["ipsec_enabled"] = args.ipsec == "on"
+        if args.l2tp_random_sport is not None:
+            prof.setdefault("options", {})["randomize_source_port"] = args.l2tp_random_sport == "on"
 
     sec_patch: dict[str, str] = {}
     if args.wg_conf:

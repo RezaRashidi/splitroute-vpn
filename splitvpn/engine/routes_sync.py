@@ -10,6 +10,7 @@ from ..net import UplinkRoute, build_mangle_rule_iptables_cmd
 from .bypass import _bypass_file, _cleanup_unused_bypass, _ensure_bypass_for_prefixes, _resolve_profile_server_ip
 from .env import detect_environment, is_profile_alive
 from .firewall import _reconcile_ip_rules
+from .l2tp_nat import apply_active_l2tp_sport_nat
 from .routes_prep import _flush_managed_tables, _sync_iptables_chains
 from .routes_profile import apply_active_profile_routes
 from .runtime_state import _record_runtime_state
@@ -67,6 +68,7 @@ def sync_routes_locked(cfg: dict[str, Any] | None = None, *, exclude_profiles: s
             if conflicts:
                 all_conflicts[name] = conflicts
 
+        apply_active_l2tp_sport_nat(cfg, active_ifaces, uplink, resolved_endpoints)
         for mr in enabled_mangles:
             mr_iface = active_ifaces[mr["profile"]][0] if mr["profile"] != "global" else None
             run_logged(build_mangle_rule_iptables_cmd(mr, iface=mr_iface), check=True, profile=mr["profile"], category="iptables")
