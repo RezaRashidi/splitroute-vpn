@@ -16,22 +16,11 @@ from .paths import (
 )
 from .reader import format_log_record, read_logs
 from .runner import run_logged
-from .writer import emit_event, log_entry
+from .writer import emit_event, log_entry, register_log_hook
 
 __all__ = [
-    "EVENTS_FILE",
-    "LOG_DIR",
-    "LOG_FILE",
-    "MAX_LOG_BACKUPS",
-    "MAX_LOG_BYTES",
-    "RUNTIME_DIR",
-    "_append_jsonl",
-    "_fallback_user_log",
-    "_rotate_if_needed",
-    "emit_event",
-    "format_log_record",
-    "log_entry",
-    "read_logs",
-    "redact_text",
-    "run_logged",
+    "EVENTS_FILE", "LOG_DIR", "LOG_FILE", "MAX_LOG_BACKUPS", "MAX_LOG_BYTES",
+    "RUNTIME_DIR", "_append_jsonl", "_fallback_user_log", "_rotate_if_needed",
+    "emit_event", "format_log_record", "log_entry", "read_logs", "redact_text",
+    "register_log_hook", "run_logged",
 ]

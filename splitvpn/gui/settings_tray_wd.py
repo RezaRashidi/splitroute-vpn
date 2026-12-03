@@ -17,10 +17,13 @@ def build_watchdog_group(wd: dict[str, Any], ed: dict[str, Any]) -> Adw.Preferen
     ed["wd_boot"] = _switch_row("Auto-Connect Default Tunnels on Boot", "Automatically starts profiles marked 'Connect with All On' at system startup", wd.get("autoconnect_on_boot", False), help_key="wd_boot")
     ed["wd_switch"] = _switch_row("Auto-Reconnect on Network Switch", "Rebuilds uplink bypass &amp; reconnects active VPNs on Wi-Fi/Ethernet switch", wd["reconnect_on_switch"], help_key="wd_switch")
     ed["wd_drop"] = _switch_row("Auto-Reconnect on Tunnel Drop", "", wd["reconnect_on_drop"], help_key="wd_drop")
+    ed["wd_sleep_mon"] = _switch_row("Monitor System Sleep & Wake", "Tracks systemd-logind suspend/resume & kernel sleep jumps", wd.get("sleep_monitor", True), help_key="wd_sleep_mon")
+    ed["wd_sleep_disc"] = _switch_row("Pause Active VPNs Before Sleep", "Gracefully closes L2TP/OpenVPN/PPTP sessions while keeping desired state", wd.get("disconnect_on_sleep", True), help_key="wd_sleep_disc")
+    ed["wd_wake_reconn"] = _switch_row("Auto-Reconnect on System Wake", "Recovers tunnels after wake (handles both same & new networks)", wd.get("reconnect_on_wake", True), help_key="wd_wake_reconn")
     ed["wd_notify"] = _switch_row("Notify User on Network Events", "Send desktop alerts during reconnect / switch / drops", wd["notify_events"], help_key="wd_notify")
     ed["wd_interval"] = _spin_row("Check Interval (sec)", "", wd["check_interval_sec"], 3, 300, help_key="wd_interval")
     ed["wd_retries"] = _spin_row("Max Reconnect Attempts", "", wd["max_retries"], 1, 50, help_key="wd_retries")
-    for k in ("wd_enabled", "wd_boot", "wd_switch", "wd_drop", "wd_notify", "wd_interval", "wd_retries"):
+    for k in ("wd_enabled", "wd_boot", "wd_switch", "wd_drop", "wd_sleep_mon", "wd_sleep_disc", "wd_wake_reconn", "wd_notify", "wd_interval", "wd_retries"):
         wd_grp.add(ed[k])
     return wd_grp
 

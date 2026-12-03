@@ -7,6 +7,7 @@ from typing import Any
 
 from ..config import iface_for_profile
 from ..engine import connect_target, disconnect_target, is_profile_alive, sync_routes_locked
+from ..engine.trace import mark_watchdog_retry
 from ..logger import emit_event, log_entry
 
 
@@ -88,5 +89,7 @@ def recover_dropped_profiles(
         log_entry("WARN", "watchdog", f"Tunnel {name} dropped; reconnect attempt {attempt + 1}/{max_retries}", profile=name)
         if attempt == 0 and wd.get("notify_events", True):
             emit_fn("reconnecting", f"Tunnel Dropped: {prof['label']}", "Attempting automatic reconnect...", profile=name)
+        note = state.get("wake_context_note")
+        mark_watchdog_retry(name, attempt + 1, max_retries, note=f"{note} • Retry {attempt + 1}/{max_retries}" if note else None)
         if conn_fn(name, record_desired=False).get(name, {}).get("ok"):
             retries[name], next_attempt[name] = 0, 0.0

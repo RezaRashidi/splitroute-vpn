@@ -42,3 +42,29 @@ class TestTrayAndExtension(IsolatedLogsTestCase):
         self.assertIn("monitor_directory", txt)
         self.assertIn("open-state-changed", txt)
         self.assertIn("Cross: ${cr.label}", txt)
+
+    def test_notification_includes_default_action_and_click_opens_gui(self) -> None:
+        import gi
+        gi.require_version("GLib", "2.0")
+        from gi.repository import GLib
+        from splitvpn.tray import dbus_setup, icons
+
+        icons._SENT_NOTIFS.clear()
+        bus = mock.MagicMock()
+        bus.call_sync.return_value = GLib.Variant("(u)", (77,))
+        with mock.patch("splitvpn.tray.icons.Gio.bus_get_sync", return_value=bus):
+            nid = icons.send_desktop_notification("Disconnected", "Tunnel dropped")
+        self.assertEqual(nid, 77)
+        self.assertIn(77, icons._SENT_NOTIFS)
+        notify_args = bus.call_sync.call_args.args[4].unpack()
+        self.assertEqual(notify_args[5], ["default", "Open SplitRoute VPN"])
+        self.assertEqual(notify_args[6]["desktop-entry"], icons.DESKTOP_ENTRY_ID)
+
+        svc = mock.MagicMock()
+        svc._bus = mock.MagicMock()
+        dbus_setup.register_dbus_objects(svc)
+        action_cb = next(c.args[6] for c in svc._bus.signal_subscribe.call_args_list if c.args[2] == "ActionInvoked")
+        with mock.patch("splitvpn.tray.dbus_setup.GLib.idle_add", side_effect=lambda fn: fn()):
+            action_cb(None, "", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "ActionInvoked", GLib.Variant("(us)", (77, "default")))
+        svc._launch_gui.assert_called_once()
+        self.assertNotIn(77, icons._SENT_NOTIFS)

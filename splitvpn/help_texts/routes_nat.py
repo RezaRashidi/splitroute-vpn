@@ -3,6 +3,26 @@
 from __future__ import annotations
 
 ROUTES_NAT_HELP: dict[str, tuple[str, str, str]] = {
+    "sub_enabled": (
+        "Tunnel Subnet Active",
+        "Controls whether this IPv4 subnet or host route is installed while the tunnel is connected.",
+        "Tip: Disable temporarily to pause routing one CIDR without removing it from your profile.",
+    ),
+    "sub_cidr": (
+        "Tunnel Subnet CIDR",
+        "Remote IPv4 network prefix (`x.x.x.x/prefix`) or host (`x.x.x.x/32`) routed through this VPN.",
+        "Example: `10.10.0.0/24` or single server `203.0.113.50/32`. Never enter `0.0.0.0/0`.",
+    ),
+    "sub_role": (
+        "Tunnel Subnet Role",
+        "`Primary` routes directly over this tunnel and is included when another profile's cross-route targets it. `Extra` routes only on this direct tunnel.",
+        "Tip: Use `Primary` for main site LANs and `Extra` for management/jump host CIDRs.",
+    ),
+    "sub_metric": (
+        "Subnet Metric Override",
+        "Optional kernel metric (`1`–`65535`) for this specific subnet; leave blank to use Global Primary Route Metric.",
+        "Tip: Lower numbers have higher routing priority when multiple tunnels carry overlapping ranges.",
+    ),
     "rt_enabled": (
         "Custom Route Enabled",
         "Controls whether this static kernel route rule is applied when the tunnel connects.",

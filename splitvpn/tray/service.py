@@ -23,7 +23,7 @@ class SplitVpnTrayService:
         self._loop = loop
         self._bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         self._revision = 1
-        self._status: dict[str, Any] = getattr(_tray_pkg(), "get_status", get_status)()
+        self._status: dict[str, Any] = self._fetch_status()
         self._menu_items: list[tuple[int, dict[str, GLib.Variant], Any]] = []
         self._last_snapshot, self._last_event_ts = "", time.time()
 
@@ -31,7 +31,14 @@ class SplitVpnTrayService:
         self._rebuild_menu()
         register_watcher(self._bus)
         self._monitors = setup_state_monitors(self.refresh)
-        GLib.timeout_add_seconds(5, self._periodic_refresh)
+        GLib.timeout_add_seconds(60, self._periodic_refresh)
+
+    def _fetch_status(self) -> dict[str, Any]:
+        fn = getattr(_tray_pkg(), "get_status", get_status)
+        try:
+            return fn(light=True)
+        except TypeError:
+            return fn()
 
     def _periodic_refresh(self) -> bool:
         self.refresh()
@@ -39,7 +46,7 @@ class SplitVpnTrayService:
 
     def refresh(self) -> bool:
         try:
-            self._status = getattr(_tray_pkg(), "get_status", get_status)()
+            self._status = self._fetch_status()
             snap = build_status_snapshot(self._status)
             if snap != self._last_snapshot:
                 self._last_snapshot = snap

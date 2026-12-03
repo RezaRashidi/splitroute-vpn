@@ -27,7 +27,7 @@ def build_cross_routes_group(win: Any, prof: dict[str, Any], pkey: str, profiles
             subtitle=_esc(f"Exit via {prof['label']} ← {src_desc} | Metric: {cr['metric']} | {'Quick Toggle' if cr.get('quick_toggle', True) else 'Hidden'}"),
         )
         cr_exit_row = Adw.ActionRow(title="Target Tunnel (Exit / Current Profile)", subtitle=_esc(f"{prof['label']} ({pkey})"))
-        cr_en = _switch_row("Cross-Route Active", "", cr.get("enabled", False), help_key="cr_enabled")
+        cr_en = _switch_row("Cross-Route Active", "Auto-disabled when source profile is up and auto-enabled when down", cr.get("enabled", False), help_key="cr_enabled")
         cr_q = _switch_row("Show in Quick Toggles & Tray", "", cr.get("quick_toggle", True), help_key="cr_quick")
         cr_lbl = _entry_row("Label", cr.get("label", ""), help_key="cr_label")
         cr_tgt, cr_tgt_keys = _combo_row("Source Profile to Route (optional)", "", peer_choices, cr.get("target_profile", ""), help_key="cr_target")

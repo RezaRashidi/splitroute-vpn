@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .iface_io import read_iface_ipv4, read_proc_comms
 from .iptables import build_mangle_rule_iptables_cmd
 from .l2tp_nat import build_l2tp_sport_nat_cmd, is_plain_l2tp_random_sport
 from .routes import compute_custom_route_specs, compute_profile_routes
@@ -35,4 +36,6 @@ __all__ = [
     "parse_iface_ipv4",
     "parse_managed_rules",
     "plan_bypass_rules_and_routes",
+    "read_iface_ipv4",
+    "read_proc_comms",
 ]

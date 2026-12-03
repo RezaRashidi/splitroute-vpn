@@ -9,6 +9,7 @@ from typing import Any
 
 from ..config import iface_for_profile
 from ..logger import log_entry, run_logged
+from . import trace_step
 from .l2tp_sync import _ensure_service, _xl2tpd_cmd, sync_left_ip
 from .proc_utils import get_iface_addr
 
@@ -30,6 +31,7 @@ def connect(
     ipsec_on = bool(prof["options"].get("ipsec_enabled", True))
     _ensure_service("xl2tpd")
     if ipsec_on:
+        trace_step(name, "handshake", "running", "IKEv1 IPsec handshake...")
         _ensure_service("strongswan-starter")
         sync_left_ip(cfg, uplink_src)
         if not Path(f"/sys/class/net/{iface}").exists():
@@ -40,13 +42,22 @@ def connect(
             res = run_logged(["ipsec", "up", f"splitvpn-{name}"], check=False, timeout=18, profile=name, category="l2tp")
         except subprocess.TimeoutExpired:
             run_logged(["ipsec", "down", f"splitvpn-{name}"], check=False, timeout=8, profile=name, category="l2tp")
-            return {"ok": False, "error": "IPsec handshake timed out (unreachable peer or PSK/NAT mismatch)"}
+            msg = "IPsec handshake timed out (unreachable peer or PSK/NAT mismatch)"
+            trace_step(name, "handshake", "failed", msg)
+            return {"ok": False, "error": msg}
         if res.returncode != 0:
             err = (res.stderr or res.stdout or "ipsec up failed").strip().splitlines()[-1]
+            trace_step(name, "handshake", "failed", f"IPsec error: {err}")
             return {"ok": False, "error": f"IPsec error: {err}"}
+        trace_step(name, "handshake", "ok", "IPsec SA established")
         time.sleep(0.3)
+    else:
+        trace_step(name, "handshake", "running", "Dialing xl2tpd LAC...")
 
     _xl2tpd_cmd("connect-lac", name)
+    if not ipsec_on:
+        trace_step(name, "handshake", "ok", "xl2tpd connect-lac sent")
+    trace_step(name, "iface", "running", f"Waiting for {iface} (L2TP/PPP)...")
     deadline, local_ip, retried = time.monotonic() + 20.0, None, False
     while time.monotonic() < deadline:
         local_ip, _ = get_iface_addr(iface)
@@ -54,6 +65,7 @@ def connect(
             break
         if not retried and time.monotonic() > (deadline - 11.0):
             retried = True
+            trace_step(name, "iface", "retry", f"No {iface} after 9s — retrying connect-lac...", retry_note="xl2tpd connect-lac retried after 9s")
             _xl2tpd_cmd("connect-lac", name)
         time.sleep(0.4)
 
@@ -61,8 +73,11 @@ def connect(
         _xl2tpd_cmd("disconnect-lac", name)
         if ipsec_on:
             run_logged(["ipsec", "down", f"splitvpn-{name}"], check=False, timeout=10, profile=name, category="l2tp")
-        return {"ok": False, "error": f"Timed out waiting for {iface} (L2TP/PPP auth or timeout)"}
+        err = f"Timed out waiting for {iface} (L2TP/PPP auth or timeout)"
+        trace_step(name, "iface", "failed", err)
+        return {"ok": False, "error": err}
 
+    trace_step(name, "iface", "ok", f"{iface} ({local_ip})")
     log_entry("INFO", "l2tp", f"Connected {iface} ({local_ip})", profile=name)
     return {"ok": True, "iface": iface, "local_ip": local_ip}
 

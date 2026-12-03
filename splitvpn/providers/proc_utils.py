@@ -7,16 +7,12 @@ import signal
 import time
 from pathlib import Path
 
-from ..logger import run_logged
-from ..net import parse_iface_ipv4
+from ..net import read_iface_ipv4
 
 
 def get_iface_addr(iface: str) -> tuple[str | None, str | None]:
     """Return (local_ip, peer_ip) for a live network interface."""
-    if not Path(f"/sys/class/net/{iface}").exists():
-        return None, None
-    res = run_logged(["ip", "-4", "-o", "addr", "show", "dev", iface], check=False, log_success=False)
-    return parse_iface_ipv4(res.stdout) if res.returncode == 0 else (None, None)
+    return read_iface_ipv4(iface)
 
 
 def find_orphan_pids(binary_substr: str, marker: str, extra_pair: tuple[str, str] | None = None) -> list[int]:

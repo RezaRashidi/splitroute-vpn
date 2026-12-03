@@ -21,6 +21,8 @@ LOCAL_ICONS_DIRS = [
 ]
 
 _PIXMAP_CACHE: dict[str, list[tuple[int, int, bytes]]] = {}
+_SENT_NOTIFS: set[int] = set()
+DESKTOP_ENTRY_ID = "io.github.splitvpn.Manager"
 
 
 def _tray_pkg() -> Any:
@@ -65,15 +67,21 @@ def _resolve_icon_spec(icon_name: str) -> tuple[str, str, list[tuple[int, int, b
     return "", "network-vpn-symbolic", []
 
 
-def send_desktop_notification(title: str, body: str, icon: str = "splitvpn") -> None:
-    """Send a cross-desktop notification over org.freedesktop.Notifications."""
+def send_desktop_notification(title: str, body: str, icon: str = "splitvpn", *, urgency: int = 1) -> int | None:
+    """Send a cross-desktop clickable notification over org.freedesktop.Notifications."""
     try:
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-        bus.call_sync(
+        hints = {"desktop-entry": GLib.Variant("s", DESKTOP_ENTRY_ID), "urgency": GLib.Variant("y", urgency)}
+        res = bus.call_sync(
             "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
             "org.freedesktop.Notifications", "Notify",
-            GLib.Variant("(susssasa{sv}i)", ("SplitRoute VPN", 0, icon, title, body, [], {}, 4500)),
-            None, Gio.DBusCallFlags.NONE, 2000, None,
+            GLib.Variant("(susssasa{sv}i)", ("SplitRoute VPN", 0, icon, title, body, ["default", "Open SplitRoute VPN"], hints, 5500)),
+            GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 2000, None,
         )
+        nid = int(res.unpack()[0])
+        if len(_SENT_NOTIFS) > 64:
+            _SENT_NOTIFS.clear()
+        _SENT_NOTIFS.add(nid)
+        return nid
     except Exception:
-        pass
+        return None

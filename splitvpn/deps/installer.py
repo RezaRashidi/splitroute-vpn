@@ -7,7 +7,7 @@ import sys
 from typing import Any
 
 from ..logger import log_entry, run_logged
-from .catalog import PROTOCOL_DEPS, check_protocol_deps, detect_os_family
+from .catalog import PROTOCOL_DEPS, check_protocol_deps, detect_os_family, invalidate_deps_cache
 
 
 def _deps_pkg() -> Any:
@@ -64,6 +64,7 @@ def install_protocol_deps(target: str) -> dict[str, Any]:
         log_entry("ERROR", "deps", msg)
         return {"ok": False, "error": msg, "manual_command": manual_cmd, "packages": packages}
 
+    invalidate_deps_cache()
     status_after = {k: check_protocol_deps(k) for k in keys}
     if not all(v["installed"] for v in status_after.values()):
         msg = f"Packages installed but binaries still missing. Verify manually: {manual_cmd}"

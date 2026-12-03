@@ -6,6 +6,7 @@ from typing import Any
 from gi.repository import Adw, Gtk
 
 from .control_env import build_env_group
+from .pipeline_ui import build_connection_pipeline_group
 from .priv import _clear_box, _esc
 
 
@@ -33,7 +34,8 @@ def build_control_tab(win: Any) -> None:
             if pst.get("nat_active") and pst.get("nat_map"):
                 parts.append(f"NAT: {pst['nat_map']['to_cidr']}→{pst['nat_map']['from_cidr']}")
         else:
-            parts.append(f"subnets: {', '.join(pst['primary_subnets']) or '-'}")
+            all_subs = [*pst["primary_subnets"], *pst.get("extra_subnets", [])]
+            parts.append(f"subnets: {', '.join(all_subs) or '-'}")
         if not deps_protos.get(proto, {}).get("installed", True):
             parts.append(f"⚠ Missing pkg ({' '.join(deps_protos[proto]['apt_packages'])})")
         if pst.get("subnet_conflicts"):
@@ -49,13 +51,15 @@ def build_control_tab(win: Any) -> None:
         row.add_suffix(sw)
         tun_grp.add(row)
     win.control_box.append(tun_grp)
+    win.control_box.append(build_connection_pipeline_group(st, win=win))
 
     quick_cross = st.get("quick_cross_routes", [])
     if quick_cross:
         cr_grp = Adw.PreferencesGroup(title="Quick Cross-Routes", description="Toggle custom cross-routing rules directly without editing profiles")
         for qcr in quick_cross:
             targets = ", ".join(qcr["subnets"]) if qcr["subnets"] else (f"{qcr['target_profile']} primary subnets" if qcr.get("target_profile") else "custom subnets")
-            row = Adw.ActionRow(title=_esc(qcr["label"]), subtitle=_esc(f"Target Tunnel (Exit): {qcr['profile_label']} ← {targets} (metric {qcr['metric']})"))
+            auto_tag = " | auto-syncs with target" if qcr.get("target_profile") else ""
+            row = Adw.ActionRow(title=_esc(qcr["label"]), subtitle=_esc(f"Target Tunnel (Exit): {qcr['profile_label']} ← {targets} (metric {qcr['metric']}{auto_tag})"))
             sw = Gtk.Switch(valign=Gtk.Align.CENTER)
             sw.set_active(bool(qcr["enabled"]))
             sw.connect("state-set", win._on_cross_switch, qcr["profile"], qcr["id"])

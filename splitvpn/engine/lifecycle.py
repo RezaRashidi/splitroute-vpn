@@ -17,6 +17,7 @@ from .profile_connect import _connect_single_profile
 from .routes_sync import sync_routes_locked
 from .runtime_state import _update_desired_profiles
 from .state import CTRL_LOCK_FILE, ROUTES_LOCK_FILE, _eng, _load_tracked_prefs, _lock, _rt_dir
+from .trace import clear_trace_stage, finalize_connect_trace, init_connect_trace, set_trace_stage, update_connect_step
 
 
 def _resolve_targets(cfg: dict[str, Any], target: str, for_up: bool) -> list[str]:
@@ -73,13 +74,26 @@ def connect_target(target: str, *, record_desired: bool = True) -> dict[str, Any
             raise RuntimeError("No active physical IPv4 default gateway found")
         if not Path("/etc/ipsec.d/splitvpn.conf").exists() and any(cfg["profiles"][n]["protocol"] == "l2tp" for n in names):
             l2tp.sync_system_configs(cfg, secrets, left_ip=uplink.src, any_l2tp_up=False)
+        for n in names:
+            init_connect_trace(n, cfg["profiles"][n])
+            update_connect_step(n, "bypass", "running", f"Resolving via {uplink.dev}...")
+        set_trace_stage(names, "bypass")
         resolved_map = _setup_connect_bypass(cfg, names, uplink, env["priorities"]["bypass"])
         prepare_connect_l2tp_nat(cfg, names, uplink, resolved_map)
+        for n in names:
+            rip = resolved_map.get(cfg["profiles"][n]["server"], cfg["profiles"][n]["server"])
+            update_connect_step(n, "bypass", "ok", f"{uplink.dev} -> {rip}")
+        results: dict[str, Any] = {}
         try:
             results = {
                 name: _connect_single_profile(name, cfg["profiles"][name], secrets.get(name, {}), cfg, uplink.src, resolved_map)
                 for name in names
             }
         finally:
+            ok_names = [n for n, r in results.items() if r.get("ok")]
+            set_trace_stage(ok_names, "routes")
             sync_routes_locked(cfg, resolved_endpoints=resolved_map)
+            clear_trace_stage()
+            for name, res in results.items():
+                finalize_connect_trace(name, bool(res.get("ok")), f"{res.get('iface', '')} active" if res.get("ok") else str(res.get("error", "")))
         return results

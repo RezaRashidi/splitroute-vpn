@@ -9,6 +9,7 @@ from .. import APP_ID, APP_NAME, __version__
 from ..config import load_config
 from ..engine import get_status
 from .constants import _gui_pkg
+from .live_monitor import attach_live_status_monitor, detach_live_status_monitor
 from .logs_tab import refresh_log_profile_dropdown
 from .window_layout import add_plain_page, add_scrolled_page, rebuild_preserving_scroll, setup_window_chrome
 
@@ -31,7 +32,6 @@ class SplitVpnWindowCore(Adw.ApplicationWindow):
         self._settings_editors: dict[str, Any] = {}
         self._page_scrolls: dict[str, Gtk.ScrolledWindow] = {}
         self._log_auto_timer_id: int | None = None
-
         setup_window_chrome(self)
         self._build_logs_tab()
         self.rebuild_control_tab()
@@ -41,24 +41,26 @@ class SplitVpnWindowCore(Adw.ApplicationWindow):
             self.view_stack.set_visible_child_name(initial_tab)
         self.view_stack.connect("notify::visible-child-name", self._on_tab_changed)
         self.connect("close-request", self._on_close_request)
+        attach_live_status_monitor(self)
 
     def _add_scrolled_page(self, name: str, title: str, icon: str, child_box: Gtk.Box) -> None:
         add_scrolled_page(self, name, title, icon, child_box)
-
     def _add_page(self, name: str, title: str, icon: str, child_box: Gtk.Box) -> None:
         add_plain_page(self, name, title, icon, child_box)
-
     def _toast(self, msg: str, timeout: int = 4) -> None:
         self.toast_overlay.add_toast(Adw.Toast(title=str(msg), timeout=timeout))
-
     def _show_error_dialog(self, heading: str, body: str) -> None:
         dlg = Adw.AlertDialog(heading=heading, body=body)
         dlg.add_response("ok", "OK")
         dlg.present(self)
 
     def _on_tab_changed(self, stack: Adw.ViewStack, _pspec: Any) -> None:
-        if stack.get_visible_child_name() == "logs":
+        tab = stack.get_visible_child_name()
+        if tab == "logs":
             self.refresh_logs_view()
+        elif tab == "control":
+            self.status = getattr(_gui_pkg(), "get_status", get_status)()
+            self.rebuild_control_tab()
 
     def _on_open_guide(self, _btn: Gtk.Button) -> None:
         self.view_stack.set_visible_child_name("settings")
@@ -74,6 +76,7 @@ class SplitVpnWindowCore(Adw.ApplicationWindow):
             items[-1]["row"].set_expanded(True)
 
     def _on_close_request(self, _win: Gtk.Window) -> bool:
+        detach_live_status_monitor(self)
         if self._log_auto_timer_id is not None:
             GLib.source_remove(self._log_auto_timer_id)
             self._log_auto_timer_id = None

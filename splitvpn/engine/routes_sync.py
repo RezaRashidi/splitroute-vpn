@@ -8,6 +8,7 @@ from ..config import collect_all_mangle_rules, iface_for_profile, load_config
 from ..logger import run_logged
 from ..net import UplinkRoute, build_mangle_rule_iptables_cmd
 from .bypass import _bypass_file, _cleanup_unused_bypass, _ensure_bypass_for_prefixes, _resolve_profile_server_ip
+from .cross_sync import reconcile_target_cross_routes
 from .env import detect_environment, is_profile_alive
 from .firewall import _reconcile_ip_rules
 from .l2tp_nat import apply_active_l2tp_sport_nat
@@ -39,6 +40,7 @@ def sync_routes_locked(cfg: dict[str, Any] | None = None, *, exclude_profiles: s
                 active_ifaces[name] = (iface, local_ip)
                 run_logged(["sysctl", "-q", "-w", f"net.ipv4.conf.{iface}.rp_filter=2"], check=False, log_success=False)
 
+        reconcile_target_cross_routes(cfg, active_ifaces, eng)
         keep_prefixes: set[str] = set(routing.get("bypass_extra_cidrs", []))
         if routing.get("bypass_proxy_servers", True):
             for n in active_ifaces:
@@ -46,7 +48,7 @@ def sync_routes_locked(cfg: dict[str, Any] | None = None, *, exclude_profiles: s
                     keep_prefixes.add(_resolve_profile_server_ip(cfg["profiles"][n], resolved_endpoints))
                 except Exception:
                     pass
-        _cleanup_unused_bypass(keep_prefixes)
+        _cleanup_unused_bypass(keep_prefixes, uplink=uplink)
         if keep_prefixes and uplink:
             _ensure_bypass_for_prefixes(sorted(keep_prefixes), uplink, bypass_pref)
 

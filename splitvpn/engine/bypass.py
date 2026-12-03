@@ -36,11 +36,12 @@ def _ensure_bypass_for_prefixes(prefixes: list[str], uplink: UplinkRoute, bypass
     _save_bypass_state(bypass)
 
 
-def _cleanup_unused_bypass(keep_prefixes: set[str]) -> None:
+def _cleanup_unused_bypass(keep_prefixes: set[str], uplink: UplinkRoute | None = None) -> None:
     bypass = _load_json_dict(_bypass_file())
     remaining: dict[str, dict[str, Any]] = {}
     for entry, meta in bypass.items():
-        if entry in keep_prefixes:
+        same_link = uplink is None or (meta.get("gateway"), meta.get("dev"), meta.get("src")) == (uplink.gateway, uplink.dev, uplink.src)
+        if entry in keep_prefixes and same_link:
             remaining[entry] = meta
             continue
         prefix = entry if "/" in entry else f"{entry}/32"

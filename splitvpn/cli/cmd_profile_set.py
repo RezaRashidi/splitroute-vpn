@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from ..config import load_config, validate_config
+from ..config import load_config, rebuild_subnets_from_lists, validate_config
 from ..providers import openvpn, wireguard
 from .helpers import _apply_payload
 
@@ -52,6 +52,8 @@ def handle_config_set(args: argparse.Namespace, is_root: bool) -> int:
         prof["primary_subnets"] = [s.strip() for s in args.subnets.split(",") if s.strip()]
     if args.extra_subnets is not None:
         prof["extra_subnets"] = [s.strip() for s in args.extra_subnets.split(",") if s.strip()]
+    if args.subnets is not None or args.extra_subnets is not None:
+        rebuild_subnets_from_lists(prof)
     if args.enabled is not None:
         prof["enabled"] = args.enabled == "on"
     if args.default_connect is not None:
@@ -69,6 +71,7 @@ def handle_config_set(args: argparse.Namespace, is_root: bool) -> int:
         prof["server"] = parsed["server"] or prof["server"]
         if parsed["primary_subnets"] and not prof["primary_subnets"]:
             prof["primary_subnets"] = parsed["primary_subnets"]
+            rebuild_subnets_from_lists(prof)
         prof["options"] = parsed["options"]
         sec_patch.update(parsed["secrets"])
     if args.ovpn_file:

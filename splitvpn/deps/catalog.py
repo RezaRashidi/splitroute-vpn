@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import shutil
+import time
 from pathlib import Path
 from typing import Any
+
+_DEPS_CACHE: tuple[float, dict[str, Any] | None] = (0.0, None)
 
 PROTOCOL_DEPS: dict[str, dict[str, Any]] = {
     "core": {
@@ -76,9 +79,20 @@ def check_protocol_deps(protocol: str) -> dict[str, Any]:
     }
 
 
-def check_all_deps() -> dict[str, Any]:
-    """Return full OS + per-protocol dependency inventory."""
-    return {
+def invalidate_deps_cache() -> None:
+    global _DEPS_CACHE
+    _DEPS_CACHE = (0.0, None)
+
+
+def check_all_deps(*, force: bool = False) -> dict[str, Any]:
+    """Return full OS + per-protocol dependency inventory (cached 60s to avoid repeated stat storms)."""
+    global _DEPS_CACHE
+    now = time.monotonic()
+    if not force and _DEPS_CACHE[1] is not None and (now - _DEPS_CACHE[0]) < 60.0:
+        return _DEPS_CACHE[1]
+    res = {
         "os": detect_os_family(),
         "protocols": {k: check_protocol_deps(k) for k in ("core", "l2tp", "wireguard", "openvpn", "pptp")},
     }
+    _DEPS_CACHE = (now, res)
+    return res

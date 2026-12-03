@@ -6,6 +6,7 @@ from typing import Any
 
 from .priv import _split_csv
 from .proto_collect import collect_protocol_fields
+from .subnets_ui import collect_subnet_rows
 
 
 def collect_profile_editor(win: Any) -> None:
@@ -23,8 +24,7 @@ def collect_profile_editor(win: Any) -> None:
     prof["server"] = ed["server"].get_text().strip()
     prof["username"] = ed["username"].get_text().strip()
     prof["unit"] = int(ed["unit"].get_value())
-    prof["primary_subnets"] = _split_csv(ed["primary_subnets"].get_text())
-    prof["extra_subnets"] = _split_csv(ed["extra_subnets"].get_text())
+    collect_subnet_rows(ed, prof)
 
     sec = win.secret_drafts.setdefault(key, {})
     if prof["username"]:

@@ -64,3 +64,10 @@ def get_provider(protocol: str):
     if key not in mapping:
         raise ValueError(f"Unsupported protocol: {protocol}")
     return mapping[key]
+
+
+def trace_step(name: str, step_id: str, status: str, detail: str = "", *, retry_note: str | None = None) -> None:
+    """Safely update live connection trace step from any provider."""
+    from ..engine.trace import update_connect_step
+
+    update_connect_step(name, step_id, status, detail, retry_note=retry_note)

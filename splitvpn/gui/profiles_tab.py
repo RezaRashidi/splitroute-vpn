@@ -10,7 +10,7 @@ from .custom_routes_nat_ui import build_custom_routes_group, build_nat_map_group
 from .priv import _clear_box
 from .profiles_header import build_profile_base_group, build_profile_selector_bar
 from .proto_fields import build_protocol_settings_group
-from .widgets import _entry_row
+from .subnets_ui import build_tunnel_subnets_group
 
 
 def build_profiles_tab(win: Any) -> None:
@@ -39,12 +39,7 @@ def build_profiles_tab(win: Any) -> None:
     win.profiles_box.append(base_grp)
     win.profiles_box.append(build_protocol_settings_group(prof, win.secret_drafts.get(pkey, {}), ed))
 
-    sub_grp = Adw.PreferencesGroup(title="Tunnel Subnets")
-    ed["primary_subnets"] = _entry_row("Primary Subnets (comma-separated CIDRs)", ", ".join(prof.get("primary_subnets", [])), help_key="primary_subnets")
-    ed["extra_subnets"] = _entry_row("Extra Subnets (comma-separated CIDRs)", ", ".join(prof.get("extra_subnets", [])), help_key="extra_subnets")
-    sub_grp.add(ed["primary_subnets"])
-    sub_grp.add(ed["extra_subnets"])
-    win.profiles_box.append(sub_grp)
+    win.profiles_box.append(build_tunnel_subnets_group(win, prof, ed))
 
     win.profiles_box.append(build_cross_routes_group(win, prof, pkey, profiles, ed))
     win.profiles_box.append(build_custom_routes_group(win, prof, ed))

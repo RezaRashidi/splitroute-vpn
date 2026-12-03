@@ -9,7 +9,7 @@ from typing import Any
 
 from ..config import iface_for_profile
 from ..logger import log_entry, run_logged
-from . import resolve_endpoint_ipv4
+from . import resolve_endpoint_ipv4, trace_step
 from .wg_parser import credentials_ready, parse_wg_conf, render_wg_strip_conf
 
 
@@ -18,6 +18,7 @@ def connect(
 ) -> dict[str, Any]:
     """Create kernel wgN interface directly without wg-quick default route changes."""
     iface, opts = iface_for_profile(prof), prof["options"]
+    trace_step(name, "handshake", "running", "Configuring WireGuard peer & keys...")
     endpoint_ip = resolve_endpoint_ipv4(prof["server"])
     wg_conf = render_wg_strip_conf(prof, sec, endpoint_ip)
 
@@ -41,6 +42,8 @@ def connect(
     run_logged(["ip", "-4", "addr", "replace", opts["address_cidr"], "dev", iface], check=True, profile=name, category="wireguard")
     run_logged(["ip", "link", "set", "dev", iface, "mtu", str(opts.get("mtu", 1420)), "up"], check=True, profile=name, category="wireguard")
     local_ip = opts["address_cidr"].split("/", 1)[0]
+    trace_step(name, "handshake", "ok", f"Peer {endpoint_ip}:{opts['endpoint_port']}")
+    trace_step(name, "iface", "ok", f"{iface} ({local_ip})")
     log_entry("INFO", "wireguard", f"Connected {iface} ({local_ip}) -> {endpoint_ip}:{opts['endpoint_port']}", profile=name)
     return {"ok": True, "iface": iface, "local_ip": local_ip, "resolved_ip": endpoint_ip}
 

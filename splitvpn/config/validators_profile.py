@@ -10,6 +10,7 @@ from .validators_mangle import _validate_mangle_rule
 from .validators_net import _validate_cidr, _validate_fwmark, _validate_host_or_ip, _validate_table_id
 from .validators_proto import _validate_protocol_options
 from .validators_routes import _validate_cross_route, _validate_custom_route
+from .validators_subnets import _validate_subnet_entries
 
 
 def _validate_nat_map(nat_raw: Any, name: str, unit: int, used_tables: set[int]) -> dict[str, Any] | None:
@@ -75,8 +76,7 @@ def validate_profile(
     username = str(raw_prof.get("username") or "").strip()
     if any(ch in username for ch in ("\n", "\r", "\x00")):
         raise ValueError(f"Invalid control character in {name}.username")
-    primary_subnets = [_validate_cidr(x, f"{name}.primary_subnets") for x in (raw_prof.get("primary_subnets") or []) if str(x).strip()]
-    extra_subnets = [_validate_cidr(x, f"{name}.extra_subnets") for x in (raw_prof.get("extra_subnets") or []) if str(x).strip()]
+    subnets, primary_subnets, extra_subnets = _validate_subnet_entries(raw_prof, name)
     raw_opts = dict(raw_prof.get("options") or {})
     if proto == "l2tp":
         for k in ("ipsec_enabled", "ike", "esp"):
@@ -87,7 +87,7 @@ def validate_profile(
         "protocol": proto, "enabled": bool(raw_prof.get("enabled", True)),
         "default_connect": bool(raw_prof.get("default_connect", True)),
         "server": server, "username": username, "unit": unit,
-        "primary_subnets": primary_subnets, "extra_subnets": extra_subnets,
+        "subnets": subnets, "primary_subnets": primary_subnets, "extra_subnets": extra_subnets,
         "cross_routes": _collect_cross_routes(raw_prof, name, profile_names_set, cross_metric),
         "custom_routes": [_validate_custom_route(r, name, idx) for idx, r in enumerate(raw_prof.get("custom_routes") or [])],
         "nat_map": _validate_nat_map(raw_prof.get("nat_map"), name, unit, used_tables),

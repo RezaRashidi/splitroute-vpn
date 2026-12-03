@@ -21,6 +21,7 @@ from .validators_net import (
     _validate_interface_cidr, _validate_ipv4, _validate_ports, _validate_table_id,
 )
 from .validators_secrets import validate_secrets
+from .validators_subnets import rebuild_subnets_from_lists
 from .validators_proto import _validate_protocol_options
 from .validators_routes import (
     _validate_cross_route, _validate_custom_route,
@@ -39,6 +40,6 @@ __all__ = [
     "atomic_write_text", "build_export_bundle", "collect_all_mangle_rules",
     "collect_quick_cross_routes", "default_config", "iface_for_profile",
     "load_config", "load_secrets", "merge_configs_for_import",
-    "migrate_legacy_l2tp_config", "parse_import_bundle", "save_config",
+    "migrate_legacy_l2tp_config", "parse_import_bundle", "rebuild_subnets_from_lists", "save_config",
     "save_secrets", "validate_config", "validate_secrets",
 ]

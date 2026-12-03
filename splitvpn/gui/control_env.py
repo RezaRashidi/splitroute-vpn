@@ -2,10 +2,25 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 from gi.repository import Adw, Gtk
 
 from .priv import _esc
+
+
+def _sleep_summary(st: dict[str, Any]) -> str:
+    wd, sl = st.get("watchdog", {}), st.get("sleep", {})
+    if not wd.get("enabled", True) or not wd.get("sleep_monitor", True):
+        return "Disabled in Watchdog Settings (no pre-sleep pause or wake recovery)"
+    phase, note = sl.get("phase", "awake"), sl.get("note") or ""
+    if phase in ("sleeping", "waking_wait_net", "reconnecting"):
+        return note or f"Power state: {phase}"
+    if sl.get("last_wake_at"):
+        ago = max(0, int(time.time() - float(sl["last_wake_at"])))
+        ago_s = f"{ago}s ago" if ago < 60 else (f"{ago // 60}m ago" if ago < 3600 else f"{ago // 3600}h ago")
+        return f"Awake ({ago_s} since wake) | {note}" if note else f"Awake ({ago_s} since wake)"
+    return "Active (logind PrepareForSleep + kernel clock guard) — no sleep events yet"
 
 
 def build_env_group(st: dict[str, Any]) -> Adw.PreferencesGroup:
@@ -39,4 +54,8 @@ def build_env_group(st: dict[str, Any]) -> Adw.PreferencesGroup:
     up_row = Adw.ActionRow(title="Physical Uplink Bypass", subtitle=_esc(up_txt))
     up_row.add_prefix(Gtk.Image.new_from_icon_name("network-transmit-receive-symbolic"))
     env_grp.add(up_row)
+
+    sl_row = Adw.ActionRow(title=_esc("Power & Sleep Monitor"), subtitle=_esc(_sleep_summary(st)))
+    sl_row.add_prefix(Gtk.Image.new_from_icon_name("preferences-system-time-symbolic"))
+    env_grp.add(sl_row)
     return env_grp

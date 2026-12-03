@@ -13,6 +13,7 @@ from .lifecycle import _resolve_targets, connect_target
 from .routes_sync import sync_routes_locked
 from .runtime_state import _record_runtime_state, _update_desired_profiles
 from .state import CTRL_LOCK_FILE, _eng, _get_iface_addr, _iface_exists, _lock, _rt_dir
+from .trace import mark_trace_disconnected
 
 
 def disconnect_target(target: str, *, record_desired: bool = True) -> dict[str, Any]:
@@ -31,6 +32,7 @@ def disconnect_target(target: str, *, record_desired: bool = True) -> dict[str, 
             prof = cfg["profiles"][name]
             results[name] = get_provider(prof["protocol"]).disconnect(name, prof)
             _record_runtime_state(errors={name: None})
+            mark_trace_disconnected(name)
 
         if l2tp_targets:
             was_up = [iface_for_profile(cfg["profiles"][n]) for n in l2tp_targets if _iface_exists(iface_for_profile(cfg["profiles"][n]))]
@@ -46,6 +48,7 @@ def disconnect_target(target: str, *, record_desired: bool = True) -> dict[str, 
                 if prof["options"].get("ipsec_enabled", True):
                     run_logged(["ipsec", "down", f"splitvpn-{name}"], check=False, timeout=15, profile=name, category="l2tp")
                 _record_runtime_state(errors={name: None})
+                mark_trace_disconnected(name)
                 results[name] = {"ok": True, "iface": iface_for_profile(prof)}
 
         sync_routes_locked(cfg, exclude_profiles=set(names))

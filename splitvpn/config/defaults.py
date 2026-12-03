@@ -19,7 +19,8 @@ def default_config() -> dict[str, Any]:
         },
         "watchdog": {
             "enabled": True, "autoconnect_on_boot": False, "reconnect_on_switch": True,
-            "reconnect_on_drop": True, "check_interval_sec": 10, "max_retries": 5, "notify_events": True,
+            "reconnect_on_drop": True, "sleep_monitor": True, "disconnect_on_sleep": True,
+            "reconnect_on_wake": True, "check_interval_sec": 10, "max_retries": 5, "notify_events": True,
         },
         "tray": {
             "enabled": True, "autostart": True, "left_click_action": "open_gui",

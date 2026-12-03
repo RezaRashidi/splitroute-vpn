@@ -13,6 +13,7 @@ def add_core_subparsers(sub: argparse._SubParsersAction[argparse.ArgumentParser]
 
     st = sub.add_parser("status", help="Show tunnel, proxy overlay, LAN & route status")
     st.add_argument("--json", action="store_true", help="Output JSON")
+    st.add_argument("--light", action="store_true", help="Skip route-table & dependency probes (low-power)")
 
     ver = sub.add_parser("verify", help="Verify routing isolation, NAT & proxy bypass")
     ver.add_argument("--json", action="store_true", help="Output JSON")

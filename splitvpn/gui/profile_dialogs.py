@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 from gi.repository import Adw, Gio, Gtk
 
-from ..config import DEFAULT_ESP, DEFAULT_IKE, PROFILE_NAME_RE
+from ..config import DEFAULT_ESP, DEFAULT_IKE, PROFILE_NAME_RE, rebuild_subnets_from_lists
 from ..providers.openvpn import parse_and_sanitize_ovpn
 from ..providers.wireguard import parse_wg_conf
 
@@ -31,7 +31,7 @@ def show_add_profile_dialog(win: Any) -> None:
         win._collect_profile_editor_into_cfg()
         win.cfg["profiles"][slug] = {
             "label": slug.replace("-", " ").title(), "protocol": "l2tp", "enabled": True, "default_connect": False,
-            "server": "198.51.100.1", "username": "", "unit": next_unit, "primary_subnets": [], "extra_subnets": [],
+            "server": "198.51.100.1", "username": "", "unit": next_unit, "subnets": [], "primary_subnets": [], "extra_subnets": [],
             "cross_routes": [], "custom_routes": [], "nat_map": None, "mangle_rules": [],
             "options": {"ipsec_enabled": True, "ike": DEFAULT_IKE, "esp": DEFAULT_ESP}, "credentials_configured": False,
         }
@@ -75,6 +75,7 @@ def import_profile_file_dialog(win: Any, proto: str) -> None:
                     prof["server"] = parsed["server"]
                 if parsed["primary_subnets"]:
                     prof["primary_subnets"] = parsed["primary_subnets"]
+                    rebuild_subnets_from_lists(prof)
                 prof["options"].update(parsed["options"])
                 sec.update({k: v for k, v in parsed["secrets"].items() if v})
             else:

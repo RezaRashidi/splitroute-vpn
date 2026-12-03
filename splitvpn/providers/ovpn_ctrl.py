@@ -8,6 +8,7 @@ from typing import Any
 
 from ..config import RUNTIME_DIR, iface_for_profile
 from ..logger import log_entry, run_logged
+from . import trace_step
 from .ovpn_parser import auth_file, conf_file, sync_system_configs
 from .proc_utils import find_orphan_pids, get_iface_addr, terminate_pid
 
@@ -47,10 +48,14 @@ def connect(
     if Path(OVPN_HOOK_SCRIPT).exists():
         cmd.extend(["--script-security", "2", "--setenv", "SPLITVPN_PROFILE", name, "--up", OVPN_HOOK_SCRIPT, "--down", OVPN_HOOK_SCRIPT])
 
+    trace_step(name, "handshake", "running", "Launching OpenVPN daemon...")
     res = run_logged(cmd, check=False, timeout=15, profile=name, category="openvpn")
     if res.returncode != 0:
         err = (res.stderr or res.stdout or "openvpn failed to start").strip().splitlines()[-1]
+        trace_step(name, "handshake", "failed", err)
         return {"ok": False, "error": err}
+    trace_step(name, "handshake", "ok", "OpenVPN daemon started")
+    trace_step(name, "iface", "running", f"Waiting for {iface} (TLS & IP)...")
 
     deadline, local_ip = time.monotonic() + 22.0, None
     while time.monotonic() < deadline:
@@ -62,8 +67,11 @@ def connect(
         disconnect(name, prof)
         lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines() if log_path.exists() else []
         tail = lines[-1] if lines else ""
-        return {"ok": False, "error": f"Timed out waiting for {iface}" + (f": {tail}" if tail else "")}
+        err = f"Timed out waiting for {iface}" + (f": {tail}" if tail else "")
+        trace_step(name, "iface", "failed", err)
+        return {"ok": False, "error": err}
 
+    trace_step(name, "iface", "ok", f"{iface} ({local_ip})")
     log_entry("INFO", "openvpn", f"Connected {iface} ({local_ip})", profile=name)
     return {"ok": True, "iface": iface, "local_ip": local_ip}
 

@@ -33,7 +33,8 @@ def handle_runtime_command(args: argparse.Namespace, is_root: bool) -> int | Non
         return _exec_privileged(CTL_BIN, ["toggle", args.target])
 
     if args.command == "status":
-        st = getattr(cli, "get_status", get_status)()
+        fn = getattr(cli, "get_status", get_status)
+        st = fn(light=True) if getattr(args, "light", False) else fn()
         print(json.dumps(st, indent=2)) if args.json else _print_status_human(st)
         return 0
 

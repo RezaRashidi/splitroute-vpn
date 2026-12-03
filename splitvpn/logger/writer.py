@@ -10,19 +10,18 @@ from typing import Any
 
 from .paths import LOG_FILE, RUNTIME_DIR, EVENTS_FILE, _append_jsonl, _pkg, redact_text
 
+_LOG_HOOKS: list[Any] = []
+
+
+def register_log_hook(fn: Any) -> None:
+    if fn not in _LOG_HOOKS:
+        _LOG_HOOKS.append(fn)
+
 
 def log_entry(
-    level: str,
-    category: str,
-    message: str,
-    *,
-    profile: str | None = None,
-    command: list[str] | None = None,
-    returncode: int | None = None,
-    duration_ms: int | None = None,
-    stdout: str | None = None,
-    stderr: str | None = None,
-    extra: dict[str, Any] | None = None,
+    level: str, category: str, message: str, *, profile: str | None = None,
+    command: list[str] | None = None, returncode: int | None = None, duration_ms: int | None = None,
+    stdout: str | None = None, stderr: str | None = None, extra: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Append a structured log record to the rotating JSONL log file."""
     pkg = _pkg()
@@ -48,17 +47,15 @@ def log_entry(
         record["extra"] = extra
 
     _append_jsonl(log_file, record)
+    for hook in list(_LOG_HOOKS):
+        try:
+            hook(record)
+        except Exception:
+            pass
     return record
 
 
-def emit_event(
-    event_type: str,
-    title: str,
-    body: str,
-    *,
-    urgency: str = "normal",
-    profile: str | None = None,
-) -> dict[str, Any]:
+def emit_event(event_type: str, title: str, body: str, *, urgency: str = "normal", profile: str | None = None) -> dict[str, Any]:
     """Emit a live notification event watched by the tray icon and GNOME extension."""
     pkg = _pkg()
     rt_dir = getattr(pkg, "RUNTIME_DIR", RUNTIME_DIR)

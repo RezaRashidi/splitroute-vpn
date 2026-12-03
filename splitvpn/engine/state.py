@@ -12,8 +12,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from ..config import RUNTIME_DIR, STATE_STAMP_FILE, atomic_write_text
-from ..logger import run_logged
-from ..net import parse_iface_ipv4
+from ..net import read_iface_ipv4
 
 CTRL_LOCK_FILE = RUNTIME_DIR / "ctrl.lock"
 ROUTES_LOCK_FILE = RUNTIME_DIR / "routes.lock"
@@ -59,10 +58,7 @@ def _pid_running(pid: int) -> bool:
 
 
 def _get_iface_addr(iface: str) -> tuple[str | None, str | None]:
-    if not _iface_exists(iface):
-        return None, None
-    res = run_logged(["ip", "-4", "-o", "addr", "show", "dev", iface], check=False, log_success=False)
-    return parse_iface_ipv4(res.stdout) if res.returncode == 0 else (None, None)
+    return read_iface_ipv4(iface) if _iface_exists(iface) else (None, None)
 
 
 def _load_json_dict(path: Path) -> dict[str, Any]:

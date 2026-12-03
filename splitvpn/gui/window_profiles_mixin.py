@@ -60,6 +60,18 @@ class ProfilesMixin:
         self.cfg["profiles"][self.selected_profile].setdefault("custom_routes", []).append({"enabled": True, "cidr": "10.99.0.0/24", "metric": 100, "table": "main", "via": None})
         self._rebuild_preserving_scroll("profiles", self.rebuild_profiles_tab, lambda: self._expand_last_editor_row(self._profile_editors, "custom_route_rows"))
 
+    def _on_add_tunnel_subnet(self, _btn: Gtk.Button) -> None:
+        self._collect_profile_editor_into_cfg()
+        self.cfg["profiles"][self.selected_profile].setdefault("subnets", []).append({"enabled": True, "cidr": "10.0.0.0/24", "role": "primary", "metric": None})
+        self._rebuild_preserving_scroll("profiles", self.rebuild_profiles_tab, lambda: self._expand_last_editor_row(self._profile_editors, "subnet_rows"))
+
+    def _on_remove_tunnel_subnet(self, idx: int) -> None:
+        self._collect_profile_editor_into_cfg()
+        subs = self.cfg["profiles"][self.selected_profile].get("subnets", [])
+        if 0 <= idx < len(subs):
+            subs.pop(idx)
+        self._rebuild_preserving_scroll("profiles", self.rebuild_profiles_tab)
+
     def _on_remove_custom_route(self, idx: int) -> None:
         self._collect_profile_editor_into_cfg()
         crs = self.cfg["profiles"][self.selected_profile].get("custom_routes", [])

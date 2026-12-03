@@ -7,7 +7,7 @@ from typing import Any
 
 from ..config import iface_for_profile, load_config
 from ..logger import run_logged
-from ..net import parse_default_route
+from ..net import parse_default_route, read_proc_comms
 from ..providers import openvpn, pptp
 from ..proxy_detect import compute_safe_rule_priorities, detect_local_lan_subnets, detect_proxy_overlays
 from .state import _eng, _get_iface_addr, _pid_running, _rt_dir
@@ -50,17 +50,19 @@ def detect_environment(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     addr_res = run_logged(["ip", "-4", "-br", "addr"], check=False, log_success=False)
     rule_res = run_logged(["ip", "-4", "rule", "show"], check=False, log_success=False)
     route_res = run_logged(["ip", "-4", "route", "show", "table", "main"], check=False, log_success=False)
-    ps_res = run_logged(["ps", "-eo", "comm="], check=False, log_success=False)
+    addr_out = addr_res.stdout if addr_res.returncode == 0 else ""
+    rule_out = rule_res.stdout if rule_res.returncode == 0 else ""
+    route_out = route_res.stdout if route_res.returncode == 0 else ""
 
     proxy_info = detect_proxy_overlays(
-        addr_res.stdout if addr_res.returncode == 0 else "",
-        rule_res.stdout if rule_res.returncode == 0 else "",
-        ps_res.stdout if ps_res.returncode == 0 else "",
+        addr_out,
+        rule_out,
+        read_proc_comms(addr_out, rule_out),
         managed_vpn_ifaces=managed_ifaces,
     )
     proxy_ifaces = set(proxy_info["interfaces"])
-    local_lans = detect_local_lan_subnets(route_res.stdout if route_res.returncode == 0 else "", proxy_ifaces=proxy_ifaces, managed_vpn_ifaces=managed_ifaces)
-    uplink = parse_default_route(route_res.stdout if route_res.returncode == 0 else "", proxy_ifaces=proxy_ifaces, managed_vpn_ifaces=managed_ifaces)
+    local_lans = detect_local_lan_subnets(route_out, proxy_ifaces=proxy_ifaces, managed_vpn_ifaces=managed_ifaces)
+    uplink = parse_default_route(route_out, proxy_ifaces=proxy_ifaces, managed_vpn_ifaces=managed_ifaces)
     r = cfg["routing"]
     bp, np, sp = compute_safe_rule_priorities(
         proxy_info, auto_priority=bool(r.get("auto_proxy_priority", True)),

@@ -70,7 +70,7 @@ class SplitVpnToggle extends QuickSettings.QuickMenuToggle {
     }
 
     _refreshStatus() {
-        execCommandAsync([CLI_BIN, 'status', '--json'], (ok, stdout) => {
+        execCommandAsync([CLI_BIN, 'status', '--json', '--light'], (ok, stdout) => {
             if (this._destroyed || !ok || !stdout)
                 return;
             try {

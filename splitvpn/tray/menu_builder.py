@@ -40,7 +40,8 @@ def build_tray_menu(
     _add("", sep=True)
 
     for name, p in st.get("profiles", {}).items():
-        tag = f"{p['local_ip']}" if p["connected"] else (p["primary_subnets"][0] if p["primary_subnets"] else p["server"])
+        subs = [*p["primary_subnets"], *p.get("extra_subnets", [])]
+        tag = f"{p['local_ip']}" if p["connected"] else (subs[0] if subs else p["server"])
         _add(f"{p['label']} ({p['protocol'].upper()} • {tag})", lambda n=name, up=p["connected"]: run_ctl(["down" if up else "up", n]), enabled=bool(p["enabled"]), toggle_state=1 if p["connected"] else 0)
 
     quick = st.get("quick_cross_routes", [])

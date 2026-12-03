@@ -22,7 +22,7 @@ export function createMonitors(onEvent, onPoll) {
             // Ignore missing directory during setup
         }
     }
-    const pollTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 12, () => {
+    const pollTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 120, () => {
         return onPoll() ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
     });
     return {monitors, pollTimerId};

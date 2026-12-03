@@ -18,6 +18,21 @@ WATCHDOG_TRAY_HELP: dict[str, tuple[str, str, str]] = {
         "Monitors active profiles and automatically retries connecting if ISP packet loss drops a tunnel unexpectedly.",
         "Tip: Only profiles currently marked active (`UP`) are retried; disconnected profiles stay off.",
     ),
+    "wd_sleep_mon": (
+        "Monitor System Sleep & Wake",
+        "Subscribes to systemd-logind PrepareForSleep + CLOCK_BOOTTIME gap detection so suspend/resume is tracked accurately.",
+        "Tracks whether wake resumed on the same network or a different Wi-Fi/LAN.",
+    ),
+    "wd_sleep_disc": (
+        "Pause Active VPNs Before Sleep",
+        "Holds a brief logind delay inhibitor before suspend to send clean tunnel hangups (StopCCN/exit) without clearing desired state.",
+        "Prevents remote L2TP/IPsec servers from holding dead zombie sessions blocking quick reconnect after wake.",
+    ),
+    "wd_wake_reconn": (
+        "Auto-Reconnect on System Wake",
+        "Waits for physical network readiness on resume, compares against pre-sleep uplink, rebuilds bypasses/IPsec left IP, and restores active tunnels.",
+        "Safely adapts if you sleep on office Wi-Fi and wake up on mobile hotspot or cafe Wi-Fi.",
+    ),
     "wd_notify": (
         "Notify User on Network Events",
         "Sends desktop notification bubbles when networks switch, a tunnel drops/recovers, or Subnet Guard blocks a clash.",

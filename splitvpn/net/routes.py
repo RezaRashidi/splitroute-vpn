@@ -28,10 +28,16 @@ def compute_profile_routes(
         if prev is None or metric < prev:
             best_by_cidr[norm] = metric
 
-    for cidr in prof.get("primary_subnets", []):
-        _add(cidr, primary_metric)
-    for cidr in prof.get("extra_subnets", []):
-        _add(cidr, primary_metric)
+    if "subnets" in prof:
+        for item in prof["subnets"]:
+            if item.get("enabled", True):
+                metric = primary_metric if item.get("metric") is None else int(item["metric"])
+                _add(item["cidr"], metric)
+    else:
+        for cidr in prof.get("primary_subnets", []):
+            _add(cidr, primary_metric)
+        for cidr in prof.get("extra_subnets", []):
+            _add(cidr, primary_metric)
     for route in prof.get("custom_routes", []):
         if route.get("enabled", True) and str(route.get("table", "main")) == "main" and not route.get("via"):
             _add(route["cidr"], int(route["metric"]))
@@ -44,7 +50,12 @@ def compute_profile_routes(
             target_prof = profiles.get(target_name)
             if not target_prof or not target_prof.get("enabled", True):
                 continue
-            cidrs = cr.get("subnets") or target_prof.get("primary_subnets", [])
+            if cr.get("subnets"):
+                cidrs = cr["subnets"]
+            elif "subnets" in target_prof:
+                cidrs = [s["cidr"] for s in target_prof["subnets"] if s.get("enabled", True) and s.get("role", "primary") == "primary"]
+            else:
+                cidrs = target_prof.get("primary_subnets", [])
         else:
             cidrs = cr.get("subnets") or []
         metric = int(cr.get("metric", routing["cross_metric"]))

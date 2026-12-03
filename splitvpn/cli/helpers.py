@@ -54,7 +54,8 @@ def _print_status_human(status: dict[str, Any]) -> None:
             for rt in p["active_routes"]:
                 print(f"       route: {rt}")
         else:
-            print(f"       subnets: {', '.join(p['primary_subnets'])}")
+            subs = [*p["primary_subnets"], *p.get("extra_subnets", [])]
+            print(f"       subnets: {', '.join(subs)}")
         for cr in p.get("cross_routes", []):
             en = "ON" if cr.get("enabled") else "OFF"
             subs = ", ".join(cr.get("subnets") or ["<source primary>"])

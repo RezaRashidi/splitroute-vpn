@@ -7,7 +7,8 @@ from typing import Any
 from ..config import iface_for_profile, load_config, load_secrets, save_config, save_secrets, validate_config
 from ..logger import log_entry
 from ..providers import get_provider, l2tp, openvpn, pptp
-from .env import detect_environment
+from .cross_sync import sync_cross_muted_from_config_diff
+from .env import detect_environment, is_profile_alive
 from .routes_sync import sync_routes_locked
 from .runtime_state import _update_desired_profiles, get_desired_profiles
 from .state import CTRL_LOCK_FILE, _eng, _get_iface_addr, _lock, _rt_dir
@@ -51,6 +52,8 @@ def _apply_full_config_locked(payload: dict[str, Any], replace_secrets: bool = F
         prof["username"] = ruser
         prof["credentials_configured"] = get_provider(prof["protocol"]).credentials_ready(prof, merged_sec[name])[0]
 
+    alive_fn = getattr(eng, "is_profile_alive", is_profile_alive)
+    sync_cross_muted_from_config_diff(current_cfg, validated_cfg, {n for n, p in current_cfg["profiles"].items() if alive_fn(n, p)[0]})
     saved_cfg = save_c(validated_cfg)
     saved_sec = save_s(merged_sec, names)
     env = env_fn(saved_cfg)
