@@ -10,8 +10,19 @@ from ..engine import get_status
 from .constants import _gui_pkg
 
 
+def _core_snapshot(st: dict[str, Any]) -> tuple[Any, ...]:
+    profs = tuple(
+        (k, p.get("connected"), p.get("local_ip"), p.get("last_error"), p.get("enabled"), p.get("nat_active"), len(p.get("subnet_conflicts") or []))
+        for k, p in st.get("profiles", {}).items()
+    )
+    cross = tuple((c.get("profile"), c.get("id"), c.get("enabled")) for c in st.get("quick_cross_routes", []))
+    sl = st.get("sleep") or {}
+    return (st.get("active_count"), profs, cross, st.get("proxy", {}).get("active"), (st.get("uplink") or {}).get("src"), sl.get("phase"), sl.get("note"))
+
+
 def attach_live_status_monitor(win: Any) -> None:
     win._state_monitors, win._live_debounce_id, win._live_tick_id = [], None, None
+    win._last_core_snap = _core_snapshot(getattr(win, "status", {}))
 
     def _has_active_trace() -> bool:
         return any((pst.get("trace") or {}).get("state") in ("running", "retry") for pst in getattr(win, "status", {}).get("profiles", {}).values())
@@ -21,6 +32,11 @@ def attach_live_status_monitor(win: Any) -> None:
             win._pipeline_refresh_deferred = True
             return
         win.status = getattr(_gui_pkg(), "get_status", get_status)()
+        snap = _core_snapshot(win.status)
+        if snap == getattr(win, "_last_core_snap", None) and hasattr(win, "update_pipeline_only"):
+            win.update_pipeline_only()
+            return
+        win._last_core_snap = snap
         win.rebuild_control_tab()
 
     def _on_live_tick() -> bool:

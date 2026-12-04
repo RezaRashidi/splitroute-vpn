@@ -6,13 +6,16 @@ from typing import Any
 from gi.repository import Gtk
 
 from .control_actions import ctl_action, render_verify_results, run_verify_bg
-from .control_tab import build_control_tab
+from .control_tab import build_control_tab, update_pipeline_section
 from .logs_tab import build_logs_tab, copy_logs_to_clipboard, on_log_auto_toggled, refresh_logs_view
 
 
 class ControlAndLogsMixin:
     def rebuild_control_tab(self) -> None:
-        build_control_tab(self)
+        self._rebuild_preserving_scroll("control", lambda: build_control_tab(self))
+
+    def update_pipeline_only(self) -> None:
+        update_pipeline_section(self)
 
     def _on_tunnel_switch(self, _sw: Gtk.Switch, state: bool, name: str) -> bool:
         if self._busy_toggle:

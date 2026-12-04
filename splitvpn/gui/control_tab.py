@@ -3,11 +3,28 @@
 from __future__ import annotations
 
 from typing import Any
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, GLib, Gtk
 
 from .control_env import build_env_group
 from .pipeline_ui import build_connection_pipeline_group
 from .priv import _clear_box, _esc
+
+
+def update_pipeline_section(win: Any) -> None:
+    host = getattr(win, "_pipeline_host", None)
+    if host is None or host.get_parent() is None:
+        win.rebuild_control_tab()
+        return
+    if (cur_h := host.get_height()) > 0:
+        host.set_size_request(-1, cur_h)
+    def _swap() -> None:
+        _clear_box(host)
+        host.append(build_connection_pipeline_group(win.status, win=win))
+        GLib.idle_add(lambda: (host.set_size_request(-1, -1), False)[1])
+    if hasattr(win, "_rebuild_preserving_scroll"):
+        win._rebuild_preserving_scroll("control", _swap)
+    else:
+        _swap()
 
 
 def build_control_tab(win: Any) -> None:
@@ -51,7 +68,9 @@ def build_control_tab(win: Any) -> None:
         row.add_suffix(sw)
         tun_grp.add(row)
     win.control_box.append(tun_grp)
-    win.control_box.append(build_connection_pipeline_group(st, win=win))
+    win._pipeline_host = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    win._pipeline_host.append(build_connection_pipeline_group(st, win=win))
+    win.control_box.append(win._pipeline_host)
 
     quick_cross = st.get("quick_cross_routes", [])
     if quick_cross:

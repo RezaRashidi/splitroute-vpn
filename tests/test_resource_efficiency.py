@@ -79,3 +79,11 @@ class TestResourceEfficiency(IsolatedLogsTestCase):
             self.assertEqual(m_rem.call_count, 1)
             scheduled[-1][1]()
             self.assertEqual(calls, [1])
+
+    def test_live_monitor_uses_in_place_pipeline_update_when_only_trace_changes(self) -> None:
+        from splitvpn.gui.live_monitor import _core_snapshot
+        st1 = {"active_count": 1, "profiles": {"a": {"connected": True, "local_ip": "198.51.100.2", "last_error": None, "enabled": True, "nat_active": False, "subnet_conflicts": [], "trace": {"state": "running"}}}, "quick_cross_routes": [], "proxy": {}, "uplink": {"src": "192.0.2.2"}, "sleep": {"phase": "awake", "note": ""}}
+        st2 = {**st1, "profiles": {"a": {**st1["profiles"]["a"], "trace": {"state": "connected"}}}}
+        st3 = {**st1, "active_count": 2}
+        self.assertEqual(_core_snapshot(st1), _core_snapshot(st2))
+        self.assertNotEqual(_core_snapshot(st1), _core_snapshot(st3))
