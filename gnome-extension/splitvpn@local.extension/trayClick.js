@@ -4,25 +4,36 @@ import {launchGui} from './exec.js';
 
 export function createTrayClickPatcher(getLeftClickAction) {
     const hooked = new Map();
+    const readyWatched = new WeakSet();
     const origAdd = Main.panel.addToStatusArea;
 
     function attachOne(key, icon) {
         if (!icon || hooked.has(icon))
             return;
-        const idMatch = String(key || '').includes('splitvpn-tray') || icon._indicator?.id === 'splitvpn-tray';
-        if (!idMatch)
+        const ind = icon._indicator;
+        if (ind?.id !== 'splitvpn-tray' && !String(key || '').includes('splitvpn-tray')) {
+            if (ind && !readyWatched.has(ind)) {
+                readyWatched.add(ind);
+                ind.connect('ready', () => attachOne(key, icon));
+            }
             return;
-        const pressId = icon.connect('button-press-event', (_actor, event) => {
+        }
+        const pressId = icon.connect('captured-event', (_actor, event) => {
+            const etype = event.type();
+            if (etype !== Clutter.EventType.BUTTON_PRESS && etype !== Clutter.EventType.BUTTON_RELEASE)
+                return Clutter.EVENT_PROPAGATE;
             if (event.get_button() !== Clutter.BUTTON_PRIMARY)
                 return Clutter.EVENT_PROPAGATE;
-            const itemIsMenu = icon._indicator?._proxy?.get_cached_property?.('ItemIsMenu')?.unpack?.();
+            const itemIsMenu = ind?._proxy?.get_cached_property?.('ItemIsMenu')?.unpack?.();
             if (itemIsMenu === true || getLeftClickAction() === 'open_menu')
                 return Clutter.EVENT_PROPAGATE;
-            icon.menu?.close?.();
-            if (icon._indicator?.supportsActivation !== false && icon._indicator?.open)
-                Promise.resolve(icon._indicator.open(...event.get_coords(), event.get_time())).catch(e => logError(e));
-            else
-                launchGui();
+            if (etype === Clutter.EventType.BUTTON_PRESS) {
+                icon.menu?.close?.();
+                if (ind?.supportsActivation !== false && ind?.open)
+                    Promise.resolve(ind.open(...event.get_coords(), event.get_time())).catch(e => logError(e));
+                else
+                    launchGui();
+            }
             return Clutter.EVENT_STOP;
         });
         const destroyId = icon.connect('destroy', () => hooked.delete(icon));

@@ -87,5 +87,6 @@ class TestTrayAndExtension(IsolatedLogsTestCase):
         ext_dir = ROOT_DIR / "gnome-extension" / "splitvpn@local.extension"
         js_txt = (ext_dir / "trayClick.js").read_text(encoding="utf-8")
         self.assertIn("Clutter.BUTTON_PRIMARY", js_txt)
+        self.assertIn("captured-event", js_txt)
         self.assertIn("Clutter.EVENT_STOP", js_txt)
         self.assertIn("createTrayClickPatcher", (ext_dir / "extension.js").read_text(encoding="utf-8"))
