@@ -37,7 +37,7 @@ def sni_property_variant(st: dict[str, Any], prop: str) -> GLib.Variant | None:
         "WindowId": GLib.Variant("i", 0),
         "IconThemePath": GLib.Variant("s", theme_path),
         "Menu": GLib.Variant("o", "/MenuBar"),
-        "ItemIsMenu": GLib.Variant("b", False),
+        "ItemIsMenu": GLib.Variant("b", st.get("tray", {}).get("left_click_action") == "open_menu"),
         "IconName": GLib.Variant("s", icon_name),
         "IconPixmap": GLib.Variant("a(iiay)", pixmaps),
         "OverlayIconName": GLib.Variant("s", ""),

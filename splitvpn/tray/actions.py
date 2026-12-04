@@ -21,16 +21,28 @@ def run_ctl_bg(args: list[str], on_done: Callable[[], Any]) -> None:
     ).start()
 
 
-def launch_gui() -> None:
+def launch_gui(activation_token: str | None = None) -> None:
     try:
-        Gio.Subprocess.new([GUI_BIN] if Path(GUI_BIN).exists() else [sys.executable, "-m", "splitvpn.gui"], Gio.SubprocessFlags.NONE)
+        cmd = [GUI_BIN] if Path(GUI_BIN).exists() else [sys.executable, "-m", "splitvpn.gui"]
+        if activation_token:
+            launcher = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.NONE)
+            launcher.setenv("XDG_ACTIVATION_TOKEN", activation_token, True)
+            launcher.setenv("DESKTOP_STARTUP_ID", activation_token, True)
+            launcher.spawnv(cmd)
+        else:
+            Gio.Subprocess.new(cmd, Gio.SubprocessFlags.NONE)
     except Exception:
         pass
 
 
-def execute_tray_action(action_name: str, profile_name: str, on_done: Callable[[], Any]) -> None:
+def execute_tray_action(
+    action_name: str,
+    profile_name: str,
+    on_done: Callable[[], Any],
+    launch_fn: Callable[[], Any] = launch_gui,
+) -> None:
     if action_name in ("open_gui", "verify"):
-        launch_gui()
+        launch_fn()
     elif action_name == "toggle_all":
         run_ctl_bg(["toggle", "all"], on_done)
     elif action_name == "toggle_profile" and profile_name:

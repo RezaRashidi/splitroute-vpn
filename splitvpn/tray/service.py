@@ -26,6 +26,7 @@ class SplitVpnTrayService:
         self._status: dict[str, Any] = self._fetch_status()
         self._menu_items: list[tuple[int, dict[str, GLib.Variant], Any]] = []
         self._last_snapshot, self._last_event_ts = "", time.time()
+        self._activation_token: str | None = None
 
         register_dbus_objects(self)
         self._rebuild_menu()
@@ -68,7 +69,8 @@ class SplitVpnTrayService:
         run_ctl_bg(args, self.refresh)
 
     def _launch_gui(self) -> None:
-        launch_gui()
+        tok, self._activation_token = self._activation_token, None
+        launch_gui(tok) if tok else launch_gui()
 
     def _rebuild_menu(self) -> None:
         self._menu_items = build_tray_menu(self._status, run_ctl=self._run_ctl_bg, launch_gui=self._launch_gui, quit_loop=self._loop.quit)
@@ -76,12 +78,15 @@ class SplitVpnTrayService:
     def _on_sni_get_prop(self, _c: Any, _s: str, _p: str, _i: str, prop: str) -> GLib.Variant | None:
         return sni_property_variant(self._status, prop)
 
-    def _on_sni_call(self, _c: Any, _s: str, _p: str, _i: str, method: str, _par: GLib.Variant, inv: Gio.DBusMethodInvocation) -> None:
+    def _on_sni_call(self, _c: Any, _s: str, _p: str, _i: str, method: str, params: GLib.Variant, inv: Gio.DBusMethodInvocation) -> None:
         tray_cfg = self._status.get("tray", {})
-        if method == "Activate":
-            execute_tray_action(tray_cfg.get("left_click_action", "open_gui"), tray_cfg.get("left_click_profile", ""), self.refresh)
+        if method == "ProvideXdgActivationToken":
+            vals = params.unpack() if params else ()
+            self._activation_token = str(vals[0]) if vals else None
+        elif method == "Activate":
+            execute_tray_action(tray_cfg.get("left_click_action", "open_gui"), tray_cfg.get("left_click_profile", ""), self.refresh, launch_fn=self._launch_gui)
         elif method in ("SecondaryActivate", "XAyatanaSecondaryActivate"):
-            execute_tray_action(tray_cfg.get("middle_click_action", "toggle_all"), tray_cfg.get("left_click_profile", ""), self.refresh)
+            execute_tray_action(tray_cfg.get("middle_click_action", "toggle_all"), tray_cfg.get("left_click_profile", ""), self.refresh, launch_fn=self._launch_gui)
         elif method == "ContextMenu":
             self._emit_sni_updates()
         inv.return_value(None)

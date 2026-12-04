@@ -16,6 +16,7 @@ class SplitVpnToggle extends QuickSettings.QuickMenuToggle {
         this._busy = false;
         this._syncingUi = false;
         this._destroyed = false;
+        this._leftClickAction = 'open_gui';
         this._debounceId = null;
         this._profileSwitches = new Map();
         this._crossSwitches = new Map();
@@ -74,8 +75,11 @@ class SplitVpnToggle extends QuickSettings.QuickMenuToggle {
             if (this._destroyed || !ok || !stdout)
                 return;
             try {
+                const parsed = JSON.parse(stdout);
+                this._leftClickAction = parsed?.tray?.left_click_action || 'open_gui';
                 this._syncingUi = true;
-                applyStatusToToggle(this, JSON.parse(stdout));
+                applyStatusToToggle(this, parsed);
+                this._onStatusApplied?.();
             } catch (e) {
                 logError(e, 'SplitRoute status parse failed');
             } finally {

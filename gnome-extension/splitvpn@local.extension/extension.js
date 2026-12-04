@@ -5,6 +5,7 @@ import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js'
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {SplitVpnToggle} from './toggle.js';
+import {createTrayClickPatcher} from './trayClick.js';
 
 const SplitVpnIndicator = GObject.registerClass(
 class SplitVpnIndicator extends QuickSettings.SystemIndicator {
@@ -36,6 +37,9 @@ export default class SplitVpnExtension extends Extension {
         this._indicator = new SplitVpnIndicator();
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
         this._placeNextToWifi();
+        this._trayPatcher = createTrayClickPatcher(() => this._indicator?._toggle?._leftClickAction || 'open_gui');
+        if (this._indicator?._toggle)
+            this._indicator._toggle._onStatusApplied = () => this._trayPatcher?.sync();
     }
 
     _placeNextToWifi() {
@@ -57,6 +61,8 @@ export default class SplitVpnExtension extends Extension {
     }
 
     disable() {
+        this._trayPatcher?.destroy();
+        this._trayPatcher = null;
         this._indicator?.destroy();
         this._indicator = null;
     }
