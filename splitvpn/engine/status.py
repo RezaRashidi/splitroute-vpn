@@ -42,7 +42,7 @@ def get_status(*, light: bool = False) -> dict[str, Any]:
             nat_active = bool(t_res.stdout.strip()) and (f"fwmark {nat_map['fwmark']}" in rules_text)
         live_conflicts = [] if light else compute_profile_routes(cfg, name, local_lans=env["local_lans"])[1]
         profiles_status[name] = {
-            "label": prof["label"], "protocol": prof["protocol"], "enabled": prof["enabled"],
+            "label": prof["label"], "description": prof.get("description", ""), "protocol": prof["protocol"], "enabled": prof["enabled"],
             "default_connect": prof.get("default_connect", True), "desired_up": name in desired_set,
             "server": prof["server"], "iface": iface, "connected": connected,
             "local_ip": local_ip, "peer_ip": peer_ip, "subnets": prof.get("subnets", []),

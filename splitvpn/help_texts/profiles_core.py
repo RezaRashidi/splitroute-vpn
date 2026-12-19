@@ -8,6 +8,11 @@ PROFILES_CORE_HELP: dict[str, tuple[str, str, str]] = {
         "Human-friendly name shown in Control tab, System Tray menu, and GNOME Quick Settings.",
         "Example: `DC Primary` or `Office LAN NAT`. Does not change kernel interface names.",
     ),
+    "prof_description": (
+        "Description (AI / Notes)",
+        "Optional notes explaining which networks, services, or fallback rules belong to this VPN (exposed via CLI and MCP).",
+        "Example: `Connect when 198.51.100.0/24 is unreachable directly from the current network.`",
+    ),
     "prof_enabled": (
         "Profile Enabled",
         "Turns this profile on or off globally. Disabled profiles stay in config but cannot connect and don't trigger services.",

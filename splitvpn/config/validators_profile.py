@@ -84,6 +84,7 @@ def validate_profile(
                 raw_opts[k] = raw_prof[k]
     return name, {
         "label": str(raw_prof.get("label") or name.title()).strip(),
+        "description": " ".join(str(raw_prof.get("description") or "").replace("\x00", "").split())[:500],
         "protocol": proto, "enabled": bool(raw_prof.get("enabled", True)),
         "default_connect": bool(raw_prof.get("default_connect", True)),
         "server": server, "username": username, "unit": unit,

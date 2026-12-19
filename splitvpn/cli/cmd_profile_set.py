@@ -45,7 +45,7 @@ def handle_config_set(args: argparse.Namespace, is_root: bool) -> int:
             "cross_routes": [], "custom_routes": [], "nat_map": None, "mangle_rules": [], "options": {},
         }
     prof = cfg["profiles"][name]
-    for attr, key in (("label", "label"), ("protocol", "protocol"), ("server", "server"), ("unit", "unit"), ("user", "username")):
+    for attr, key in (("label", "label"), ("description", "description"), ("protocol", "protocol"), ("server", "server"), ("unit", "unit"), ("user", "username")):
         if getattr(args, attr) is not None:
             prof[key] = getattr(args, attr)
     if args.subnets is not None:

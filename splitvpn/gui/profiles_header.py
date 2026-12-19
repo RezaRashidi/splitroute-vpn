@@ -41,6 +41,7 @@ def build_profile_base_group(win: Any, pkey: str, prof: dict[str, Any]) -> tuple
     proto = prof["protocol"]
     base_grp = Adw.PreferencesGroup(title=_esc(f"Profile: {pkey} ({proto.upper()})"), description="Protocol, endpoint, credentials, and network interface unit")
     lbl_row = _entry_row("Display Label", prof["label"], help_key="prof_label")
+    desc_row = _entry_row("Description (AI / Notes)", prof.get("description", ""), help_key="prof_description")
     en_row = _switch_row("Profile Enabled", "", prof.get("enabled", True), help_key="prof_enabled")
     def_row = _switch_row("Connect with All On", "Include in bulk connect / autostart defaults", prof.get("default_connect", True), help_key="prof_default_connect")
     proto_row, proto_keys = _combo_row("VPN Protocol", "Changing protocol refreshes protocol options below", [(p, p.upper()) for p in PROTOCOLS_SUPPORTED], proto, help_key="prof_protocol")
@@ -49,7 +50,7 @@ def build_profile_base_group(win: Any, pkey: str, prof: dict[str, Any]) -> tuple
     user_row = _entry_row("Username (leave empty if cert/key auth)", prof.get("username", ""), help_key="prof_username")
     unit_row = _spin_row("Interface Unit Number", f"Assigned interface will be {proto} / ppp/wg/ovpn{prof['unit']}", int(prof["unit"]), 0, 999, help_key="prof_unit")
 
-    for r in (lbl_row, en_row, def_row, proto_row, srv_row, user_row, unit_row):
+    for r in (lbl_row, desc_row, en_row, def_row, proto_row, srv_row, user_row, unit_row):
         base_grp.add(r)
 
     if proto in ("wireguard", "openvpn"):
@@ -62,7 +63,7 @@ def build_profile_base_group(win: Any, pkey: str, prof: dict[str, Any]) -> tuple
 
     ed: dict[str, Any] = {
         "profile_key": pkey, "rendered_protocol": proto,
-        "label": lbl_row, "enabled": en_row, "default_connect": def_row,
+        "label": lbl_row, "description": desc_row, "enabled": en_row, "default_connect": def_row,
         "protocol": proto_row, "protocol_keys": proto_keys,
         "server": srv_row, "username": user_row, "unit": unit_row,
     }

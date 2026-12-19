@@ -17,6 +17,8 @@ def collect_profile_editor(win: Any) -> None:
     key = ed["profile_key"]
     prof = win.cfg["profiles"][key]
     prof["label"] = ed["label"].get_text().strip() or prof["label"]
+    if "description" in ed:
+        prof["description"] = ed["description"].get_text().strip()
     prof["enabled"] = ed["enabled"].get_active()
     prof["default_connect"] = ed["default_connect"].get_active()
     rendered_proto = ed.get("rendered_protocol", prof["protocol"])

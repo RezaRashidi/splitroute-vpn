@@ -10,6 +10,7 @@ def add_cfg_edit_subparsers(cfg_sub: argparse._SubParsersAction[argparse.Argumen
     cset = cfg_sub.add_parser("set", help="Create or modify a VPN profile")
     cset.add_argument("profile")
     cset.add_argument("--label", default=None)
+    cset.add_argument("--description", default=None, help="Human/AI notes describing when to use this VPN")
     cset.add_argument("--protocol", choices=list(PROTOCOLS_SUPPORTED), default=None)
     cset.add_argument("--server", default=None)
     cset.add_argument("--unit", type=int, default=None)

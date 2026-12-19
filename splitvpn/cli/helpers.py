@@ -50,6 +50,8 @@ def _print_status_human(status: dict[str, Any]) -> None:
         state = "UP" if p["connected"] else "DOWN"
         ip_txt = f"ip={p['local_ip']}" if p["local_ip"] else "no-ip"
         print(f"[{state:4s}] {name:12s} ({p['protocol']:9s} / {p['iface']:6s}) server={p['server']} {ip_txt}")
+        if p.get("description"):
+            print(f"       desc: {p['description']}")
         if p["active_routes"]:
             for rt in p["active_routes"]:
                 print(f"       route: {rt}")
