@@ -60,6 +60,7 @@ splitvpn gui                               # Launch GTK4 GUI
 ```
 
 Full CLI reference, architecture & Polkit security notes: [docs/CLI.md](docs/CLI.md).
+Standalone Go MCP server for AI assistants (`list_profiles`, `get_status`, `tunnel_control`, `verify_routing`, traces & logs): [mcp-splitvpn/README.md](mcp-splitvpn/README.md).
 
 ## License
 

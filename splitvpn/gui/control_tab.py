@@ -59,7 +59,8 @@ def build_control_tab(win: Any) -> None:
             parts.append(f"⚠ LAN overlap blocked: {', '.join(c['vpn_cidr'] for c in pst['subnet_conflicts'])} (use 1:1 NAT)")
         if pst.get("last_error"):
             parts.append(f"Error: {pst['last_error']}")
-        row = Adw.ActionRow(title=_esc(f"{pst['label']}  [{proto.upper()}]"), subtitle=_esc(" | ".join(parts)))
+        sub_txt = " | ".join(parts) + (f"\n{pst['description']}" if pst.get("description") else "")
+        row = Adw.ActionRow(title=_esc(f"{pst['label']}  [{proto.upper()}]"), subtitle=_esc(sub_txt))
         row.add_prefix(Gtk.Image.new_from_icon_name("emblem-ok-symbolic" if pst["connected"] else ("dialog-warning-symbolic" if pst.get("last_error") else "network-offline-symbolic")))
         sw = Gtk.Switch(valign=Gtk.Align.CENTER)
         sw.set_active(bool(pst["connected"]))
