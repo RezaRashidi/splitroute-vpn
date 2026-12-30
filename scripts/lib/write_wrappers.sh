@@ -9,28 +9,35 @@ install_wrappers() {
 
     cat >"$bin_dir/splitvpn" <<'EOF'
 #!/bin/bash
-export PYTHONPATH="/opt/splitvpn${PYTHONPATH:+:$PYTHONPATH}"
-exec /usr/bin/python3 -m splitvpn.cli "$@"
+unset PYTHONSTARTUP PYTHONHOME PYTHONUSERBASE
+export PYTHONSAFEPATH=1 PYTHONNOUSERSITE=1 PYTHONPATH="/opt/splitvpn"
+exec /usr/bin/python3 -s -m splitvpn.cli "$@"
 EOF
     cat >"$bin_dir/splitvpn-ctl" <<'EOF'
 #!/bin/bash
-export PYTHONPATH="/opt/splitvpn${PYTHONPATH:+:$PYTHONPATH}"
-exec /usr/bin/python3 -m splitvpn.ctl "$@"
+unset PYTHONSTARTUP PYTHONHOME PYTHONUSERBASE
+export PYTHONSAFEPATH=1 PYTHONNOUSERSITE=1 PYTHONPATH="/opt/splitvpn"
+cd /
+exec /usr/bin/python3 -s -m splitvpn.ctl "$@"
 EOF
     cat >"$bin_dir/splitvpn-admin" <<'EOF'
 #!/bin/bash
-export PYTHONPATH="/opt/splitvpn${PYTHONPATH:+:$PYTHONPATH}"
-exec /usr/bin/python3 -c 'import sys; from splitvpn.ctl import main_admin; raise SystemExit(main_admin())' "$@"
+unset PYTHONSTARTUP PYTHONHOME PYTHONUSERBASE
+export PYTHONSAFEPATH=1 PYTHONNOUSERSITE=1 PYTHONPATH="/opt/splitvpn"
+cd /
+exec /usr/bin/python3 -s -c 'from splitvpn.ctl import main_admin; raise SystemExit(main_admin())' "$@"
 EOF
     cat >"$bin_dir/splitvpn-gui" <<'EOF'
 #!/bin/bash
-export PYTHONPATH="/opt/splitvpn${PYTHONPATH:+:$PYTHONPATH}"
-exec /usr/bin/python3 -m splitvpn.gui "$@"
+unset PYTHONSTARTUP PYTHONHOME PYTHONUSERBASE
+export PYTHONSAFEPATH=1 PYTHONNOUSERSITE=1 PYTHONPATH="/opt/splitvpn"
+exec /usr/bin/python3 -s -m splitvpn.gui "$@"
 EOF
     cat >"$bin_dir/splitvpn-tray" <<'EOF'
 #!/bin/bash
-export PYTHONPATH="/opt/splitvpn${PYTHONPATH:+:$PYTHONPATH}"
-exec /usr/bin/python3 -m splitvpn.tray "$@"
+unset PYTHONSTARTUP PYTHONHOME PYTHONUSERBASE
+export PYTHONSAFEPATH=1 PYTHONNOUSERSITE=1 PYTHONPATH="/opt/splitvpn"
+exec /usr/bin/python3 -s -m splitvpn.tray "$@"
 EOF
     chmod 0755 "$bin_dir"/splitvpn "$bin_dir"/splitvpn-ctl "$bin_dir"/splitvpn-admin "$bin_dir"/splitvpn-gui "$bin_dir"/splitvpn-tray
 }

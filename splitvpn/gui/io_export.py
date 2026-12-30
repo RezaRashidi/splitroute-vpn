@@ -68,7 +68,7 @@ def show_export_config_dialog(win: Any) -> None:
     sec_row = Adw.SwitchRow(
         title=_esc("Include Passwords & Private Keys (Full Backup)"),
         subtitle=_esc("On = full restorable backup (saved 0600, requires admin auth) | Off = shareable template without secrets"),
-        active=True,
+        active=False,
     )
     _attach_help(sec_row, "config_export")
     grp.add(sec_row)

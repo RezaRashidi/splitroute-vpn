@@ -33,32 +33,31 @@ if [ "$1" = "configure" ]; then
     if [ -n "$TARGET_USER" ]; then
         TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
         if [ -n "$TARGET_HOME" ] && [ -d "$TARGET_HOME" ]; then
-            AUTOSTART_ON="$(PYTHONPATH=/opt/splitvpn /usr/bin/python3 -c 'from splitvpn.config import load_config; print("1" if load_config().get("tray", {}).get("autostart", True) else "0")' 2>/dev/null || echo "1")"
+            AUTOSTART_ON="$(PYTHONSAFEPATH=1 PYTHONNOUSERSITE=1 PYTHONPATH=/opt/splitvpn /usr/bin/python3 -s -c 'from splitvpn.config import load_config; print("1" if load_config().get("tray", {}).get("autostart", True) else "0")' 2>/dev/null || echo "1")"
             AS_DIR="$TARGET_HOME/.config/autostart"
-            mkdir -p "$AS_DIR"
-            FLAG="False"; [ "$AUTOSTART_ON" = "1" ] && FLAG="True"
-            PYTHONPATH=/opt/splitvpn /usr/bin/python3 -c "from pathlib import Path; from splitvpn.desktop import set_user_autostart; set_user_autostart($FLAG, autostart_dir=Path('$AS_DIR'))" >/dev/null 2>&1 || true
-            chown -R "$TARGET_USER:$TARGET_USER" "$AS_DIR" || true
+            runuser -u "$TARGET_USER" -- mkdir -p "$AS_DIR" || true
+            runuser -u "$TARGET_USER" -- env PYTHONSAFEPATH=1 PYTHONNOUSERSITE=1 PYTHONPATH=/opt/splitvpn /usr/bin/python3 -s -c \
+                'import sys; from pathlib import Path; from splitvpn.desktop import set_user_autostart; set_user_autostart(sys.argv[1] == "1", autostart_dir=Path(sys.argv[2]))' \
+                "$AUTOSTART_ON" "$AS_DIR" >/dev/null 2>&1 || true
 
-            DESKTOP_DIR="$(su - "$TARGET_USER" -c 'xdg-user-dir DESKTOP 2>/dev/null' || true)"
+            DESKTOP_DIR="$(runuser -u "$TARGET_USER" -- xdg-user-dir DESKTOP 2>/dev/null || true)"
             [ -z "$DESKTOP_DIR" ] && DESKTOP_DIR="$TARGET_HOME/Desktop"
             if [ -d "$DESKTOP_DIR" ] || command -v xdg-user-dir >/dev/null 2>&1; then
-                mkdir -p "$DESKTOP_DIR"
                 SC_FILE="$DESKTOP_DIR/io.github.splitvpn.Manager.desktop"
-                install -m 0755 /usr/share/applications/io.github.splitvpn.Manager.desktop "$SC_FILE"
-                chown "$TARGET_USER:$TARGET_USER" "$SC_FILE" || true
+                runuser -u "$TARGET_USER" -- mkdir -p "$DESKTOP_DIR" || true
+                runuser -u "$TARGET_USER" -- install -m 0755 /usr/share/applications/io.github.splitvpn.Manager.desktop "$SC_FILE" || true
                 if command -v gio >/dev/null 2>&1 && [ -n "$TARGET_UID" ] && [ -S "/run/user/$TARGET_UID/bus" ]; then
-                    su - "$TARGET_USER" -c "DBUS_SESSION_BUS_ADDRESS='unix:path=/run/user/$TARGET_UID/bus' gio set '$SC_FILE' metadata::trusted true" >/dev/null 2>&1 || true
+                    runuser -u "$TARGET_USER" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$TARGET_UID/bus" \
+                        gio set "$SC_FILE" metadata::trusted true >/dev/null 2>&1 || true
                 fi
             fi
 
             if command -v gnome-shell >/dev/null 2>&1 && [ -d /opt/splitvpn/gnome-extension/splitvpn@local.extension ]; then
                 EXT_DEST="$TARGET_HOME/.local/share/gnome-shell/extensions/splitvpn@local.extension"
-                mkdir -p "$(dirname "$EXT_DEST")"
-                rm -rf "$EXT_DEST"
-                cp -a /opt/splitvpn/gnome-extension/splitvpn@local.extension "$EXT_DEST"
-                chown -R "$TARGET_USER:$TARGET_USER" "$EXT_DEST" || true
-                su - "$TARGET_USER" -c "gnome-extensions enable splitvpn@local.extension >/dev/null 2>&1 || true"
+                runuser -u "$TARGET_USER" -- mkdir -p "$(dirname "$EXT_DEST")" || true
+                runuser -u "$TARGET_USER" -- rm -rf "$EXT_DEST" || true
+                runuser -u "$TARGET_USER" -- cp -a /opt/splitvpn/gnome-extension/splitvpn@local.extension "$EXT_DEST" || true
+                runuser -u "$TARGET_USER" -- gnome-extensions enable splitvpn@local.extension >/dev/null 2>&1 || true
             fi
         fi
     fi

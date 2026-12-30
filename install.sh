@@ -31,6 +31,8 @@ rm -rf "$INSTALL_DIR/splitvpn" "$INSTALL_DIR/scripts" "$INSTALL_DIR/icons"
 cp -a "$SRC_DIR/splitvpn" "$INSTALL_DIR/splitvpn"
 cp -a "$SRC_DIR/scripts" "$INSTALL_DIR/scripts"
 cp -a "$SRC_DIR/icons" "$INSTALL_DIR/icons"
+chown -R root:root "$INSTALL_DIR"
+chmod -R go-w "$INSTALL_DIR"
 chmod +x "$INSTALL_DIR/scripts/ppp-ip-up" "$INSTALL_DIR/scripts/ppp-ip-down"
 
 source "$SRC_DIR/scripts/lib/write_wrappers.sh"
